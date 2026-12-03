@@ -164,7 +164,7 @@ function render() {
   const V = { puesto: vPuesto, tablero: vTablero, alertas: vAlertas, mensajes: vMensajes, equipos: vEquipos, control: vControl, areas: vAreas, decisiones: vDecisiones, bitacora: vBitacora, gestion: vGestion };
   $('#view').innerHTML = v.startsWith('area-') ? vArea(v.slice(5)) : (V[v] || vTablero)();
   if (v === 'control') renderQueue();
-  if (v === 'gestion' && CLOUD) fillAccount();
+  if (v === 'gestion' && CLOUD) { fillAccount(); if (isAdmin()) fillAccess(); }
   if (v === 'mensajes') { dev.read[dev.ch] = Date.now(); saveDev(); }
   renderAlarm();
 }
@@ -351,7 +351,8 @@ function openMember(id) {
       <div class="grid2"><div><label for="mb-area">Área</label><select id="mb-area">${S.areas.map(a => `<option value="${a.id}" ${a.id === m.area ? 'selected' : ''}>${esc(a.full)}</option>`).join('')}</select></div><div><label for="mb-role">Cargo</label><input id="mb-role" value="${esc(m.role || '')}"></div></div>
       <label class="ck" style="border:0;padding:0"><input type="checkbox" id="mb-mesa" ${m.mesa ? 'checked' : ''}><span>Integra la Mesa Directiva (registra decisiones, ve el canal de la Mesa)</span></label>
       <label class="ck" style="border:0;padding:0"><input type="checkbox" id="mb-admin" ${m.admin ? 'checked' : ''}><span>Administrador (alta y baja de personas y roles)</span></label>
-      ${m.id !== dev.me ? `<button class="btn line small" type="button" data-act="deactivate" data-id="${m.id}">Dar de baja del PEC</button>` : ''}</div></details>` : ''}
+      ${m.id !== dev.me ? `<div style="display:flex;gap:8px;flex-wrap:wrap">${CLOUD && m.email ? `<button class="btn line small" type="button" data-act="reset-access" data-id="${m.id}">Restablecer acceso</button>` : ''}<button class="btn line small" type="button" data-act="deactivate" data-id="${m.id}">Dar de baja del PEC</button></div>
+      ${CLOUD && m.email ? '<p class="small mute" style="margin:0">Restablecer: para un teléfono perdido, robado o nuevo. Borra sus huellas registradas, cierra sus sesiones y te da un código de activación nuevo para entregarle.</p>' : ''}` : ''}</div></details>` : ''}
     ${edit || adm ? '<button class="btn" type="submit">Guardar</button>' : ''}<p class="small" id="mb-out" style="margin:0"></p></form>`;
   if (!d.open) d.showModal();
 }
@@ -536,7 +537,8 @@ function vGestion() {
       <h3 style="margin-top:22px">Alertas con la app cerrada</h3><p class="small" id="push-st">…</p>
       <h3 style="margin-top:22px">Datos</h3>
       <p class="small mute">Los datos están en la base del PEC y llegan a todos los dispositivos en tiempo real. Sin señal, los cambios quedan en el teléfono y se envían solos al volver la conexión.</p>
-      <button class="btn line small" data-act="export">Exportar JSON (respaldo e informe)</button>`
+      <button class="btn line small" data-act="export">Exportar JSON (respaldo e informe)</button>
+      ${isAdmin() ? '<h3 style="margin-top:22px">Accesos recientes</h3><p class="small mute" style="margin-top:0">Ingresos, activaciones, dispositivos e intentos rechazados de todo el PEC.</p><div id="acc-log" class="small">Cargando…</div>' : ''}`
       : `<h2 style="font-size:20px">Mi identidad en este dispositivo</h2>
       <p>${esc(whoami())}${me() ? ' · ' + TEAMS[me().team] : ''}</p><button class="btn line small" data-act="who">Cambiar</button>
       <h2 style="font-size:20px;margin-top:24px">Datos (modo demo)</h2>
@@ -604,10 +606,34 @@ function copy(text, out) {
 /* Gestión (modo nube): dispositivos con huella y estado de las notificaciones. */
 function fillAccount() {
   A.devices().then(list => { const el = $('#devs'); if (!el) return;
-    el.innerHTML = list.length ? list.map(d => `<div class="ackrow"><span>${esc(d.device || 'Dispositivo')} <span class="mute">· registrado ${new Date(d.created_at).toLocaleDateString('es-PY')}${d.last_used_at ? ', último uso ' + new Date(d.last_used_at).toLocaleDateString('es-PY') : ''}</span></span><button class="lnk" data-act="rm-device" data-id="${esc(d.id)}">Quitar</button></div>`).join('') : '<span class="late">Ningún dispositivo registrado: vas a entrar con código por email.</span>';
+    el.innerHTML = list.length ? list.map(d => `<div class="ackrow"><span>${esc(d.device || 'Dispositivo')} <span class="mute">· registrado ${new Date(d.created_at).toLocaleDateString('es-PY')}${d.last_used_at ? ', último uso ' + new Date(d.last_used_at).toLocaleDateString('es-PY') : ''}</span></span><button class="lnk" data-act="rm-device" data-id="${esc(d.id)}">Quitar</button></div>`).join('') : '<span class="late">Ningún dispositivo registrado.</span>';
   }).catch(() => { const el = $('#devs'); if (el) el.textContent = 'Sin conexión para ver los dispositivos.'; });
   A.pushState().then(st => { ui.push = st; const el = $('#push-st'); if (!el) return;
     el.innerHTML = { on: '<span style="color:var(--green);font-weight:600">Activadas en este dispositivo.</span>', off: 'Desactivadas. <button class="btn small" data-act="push-on">Activar</button>', denied: 'Bloqueadas en el navegador: habilitalas en sus ajustes.', unsupported: 'Este navegador no las admite. Las alertas te llegan por SMS.' }[st]; });
+}
+/* Código de activación: se muestra una sola vez al administrador, que se lo da a la persona. */
+function showCode(name, code, email, reset) {
+  const d = $('#dlg'); d.dataset.kind = 'code';
+  $('#dlgBody').innerHTML = `<div class="dh"><h2>${reset ? 'Acceso restablecido' : 'Alta lista'}: ${esc(name)}</h2><button class="x" data-act="close" aria-label="Cerrar">×</button></div>
+  <div class="db"><p style="margin-top:0">${reset ? 'Sus huellas y sesiones anteriores ya no sirven. ' : ''}Código de activación para que ${esc(name.split(' ')[0])} registre su huella:</p>
+    <p class="actcode" aria-label="Código de activación">${esc(code)}</p>
+    <ol class="small" style="padding-left:20px;margin:0 0 12px">
+      <li>Dáselo <strong>en persona o por llamada</strong>, no por email: así nadie que entre a su email puede activar la cuenta.</li>
+      <li>Abre el PEC en su teléfono, pone su email (${esc(email || '')}) y el código que le llega ahí.</li>
+      <li>Escribe este código de activación y registra su huella o rostro.</li></ol>
+    <p class="small mute">Sirve una sola vez y vence en 7 días; con 5 intentos fallidos se bloquea. No queda guardado: si se pierde, usá «Restablecer acceso».</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn line small" data-act="copy-code" data-code="${esc(code)}">Copiar</button><button class="btn small" data-act="close">Listo</button></div>
+    <p class="small" id="code-out" aria-live="polite"></p></div>`;
+  if (!d.open) d.showModal();
+}
+/* Gestión (administradores): registro de accesos. */
+const ACC = { login: 'Entró con huella', enroll: 'Activó su cuenta', device_added: 'Sumó un dispositivo', device_removed: 'Quitó un dispositivo', reset: 'Acceso restablecido', code: 'Código emitido', denied: 'Intento rechazado', logout: 'Cerró sesión', deactivated: 'Baja', reactivated: 'Reactivación' };
+function fillAccess(limit) {
+  const el = $('#acc-log'); if (!el) return;
+  call('admin-members', { action: 'access-log', limit: limit || 40 }).then(r => { const box = $('#acc-log'); if (!box) return;
+    box.innerHTML = r.entries.length ? r.entries.map(x => `<div class="ackrow acc ${x.event === 'denied' ? 'bad' : ''}"><span><strong>${esc(ACC[x.event] || x.event)}</strong> · ${esc((member(x.member_id) || {}).name || (x.member_id ? 'Persona dada de baja' : 'Desconocido'))}<br><span class="mute">${esc(x.detail)}</span></span><span class="mute nowrap">${new Date(x.ts).toLocaleString('es-PY', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span></div>`).join('')
+      + (limit ? '' : '<button class="lnk" data-act="acc-more">Ver más</button>') : 'Sin accesos registrados todavía.';
+  }, () => { const box = $('#acc-log'); if (box) box.textContent = 'Sin conexión para ver los accesos.'; });
 }
 function setMyStatus(st) { const m = me(); if (!m || m.st === st) return; m.st = st; m.stAt = Date.now(); log(`Estado → ${MST[st]}`); }
 function getLoc(cb) {
@@ -646,6 +672,15 @@ document.addEventListener('click', e => {
     if (CLOUD) call('admin-members', { action: 'deactivate', member: { id: m.id } }).then(() => { $('#dlg').close(); toast(`${m.name} ya no está en el PEC.`); }, e => toast(e.message, true));
     else { m.active = false; log(`Baja en el PEC: ${m.name}`); save(); $('#dlg').close(); render(); }
   }
+  else if (act === 'reset-access') {
+    const m = member(b.dataset.id); if (!m) return;
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `Confirmar: restablecer el acceso de ${m.name}`; b.classList.add('red'); return; }
+    b.disabled = true;
+    call('admin-members', { action: 'reset', member: { id: m.id } }).then(r => showCode(m.name, r.code, m.email, true), e => { b.disabled = false; toast(e.message, true); });
+  }
+  else if (act === 'copy-code') copy(b.dataset.code, $('#code-out'));
+  else if (act === 'acc-more') fillAccess(300);
+  else if (act === 'reload') location.reload();
   else if (act === 'mystatus') { setMyStatus(b.dataset.v); save(); render(); }
   else if (act === 'sos') { ui.sos = true; render(); }
   else if (act === 'no-sos') { ui.sos = false; render(); }
@@ -790,7 +825,7 @@ document.addEventListener('submit', e => {
       const upd = { id: m.id, name: val('mb-name').trim() || m.name, phone: val('mb-phone').trim(), email: val('mb-email').trim(), area: val('mb-area'), team: m.team, role: val('mb-role').trim(), mesa: $('#mb-mesa').checked, admin: $('#mb-admin').checked };
       const diff = ['name', 'phone', 'area', 'role', 'mesa', 'admin'].some(k => upd[k] !== (m[k] ?? '')) || (CLOUD && upd.email !== (m.email || ''));
       if (diff) {
-        if (CLOUD) { call('admin-members', { action: 'update', member: upd }).then(() => { toast(`Datos de ${upd.name} actualizados.`); log(`Datos y roles de ${upd.name} actualizados`); save(); }, e => toast(e.message, true)); }
+        if (CLOUD) { call('admin-members', { action: 'update', member: upd }).then(r => { log(`Datos y roles de ${upd.name} actualizados`); save(); if (r.code) showCode(upd.name, r.code, upd.email); else toast(`Datos de ${upd.name} actualizados.`); }, e => toast(e.message, true)); }
         else { Object.assign(m, upd, { email: m.email }); log(`Datos y roles de ${m.name} actualizados${m.mesa ? ' (Mesa Directiva)' : ''}`); save(); }
       }
     }
@@ -801,7 +836,7 @@ document.addEventListener('submit', e => {
     const nm = { name, area: val('am-area'), team: val('am-team'), phone: val('am-phone').trim(), email: val('am-email').trim(), role: val('am-role').trim(), mesa: $('#am-mesa').checked, admin: false };
     if (CLOUD) {
       const out = $('#am-out'); out.textContent = 'Creando la cuenta…';
-      call('admin-members', { action: 'create', member: nm }).then(() => { toast(`${name} ya está en el PEC.${nm.email ? ' Entra con el código que le llega a ' + nm.email + '.' : ' Recibe las alertas por SMS.'}`); f.reset(); out.textContent = ''; }, e => { out.textContent = e.message; });
+      call('admin-members', { action: 'create', member: nm }).then(r => { f.reset(); out.textContent = ''; if (r.code) showCode(name, r.code, nm.email); else toast(`${name} ya está en el PEC. Recibe las alertas por SMS.`); }, e => { out.textContent = e.message; });
       return;
     }
     S.members.push(Object.assign({ id: uid(), st: 'disponible', stAt: Date.now(), loc: '', active: true }, nm));
@@ -818,7 +853,7 @@ document.addEventListener('submit', e => {
   }
 });
 $('#dlg').addEventListener('cancel', e => { if (!me() && $('#dlg').dataset.kind === 'who') e.preventDefault(); });
-$('#dlg').addEventListener('click', e => { if (e.target === $('#dlg') && (me() || $('#dlg').dataset.kind !== 'who')) $('#dlg').close(); });
+$('#dlg').addEventListener('click', e => { const k = $('#dlg').dataset.kind; if (e.target === $('#dlg') && k !== 'code' && (me() || k !== 'who')) $('#dlg').close(); });
 
 /* Otra pestaña o dispositivo cambió los datos, o pasa el tiempo: refrescar sin pisar lo que se está escribiendo. */
 const typing = () => { const a = document.activeElement; return a && a.closest('#view') && /INPUT|TEXTAREA|SELECT/.test(a.tagName); };
@@ -891,7 +926,7 @@ async function boot() {
     else save();
     booted = true; saveDev();
   } catch (e) {
-    $('#view').innerHTML = `<div class="panel"><h2>No se pudo conectar con el PEC</h2><p>${esc(e.message || e)}</p><p class="small mute">Revisá la conexión y volvé a intentar. Si el problema sigue, avisá al administrador.</p><button class="btn" onclick="location.reload()">Reintentar</button></div>`;
+    $('#view').innerHTML = `<div class="panel"><h2>No se pudo conectar con el PEC</h2><p>${esc(e.message || e)}</p><p class="small mute">Revisá la conexión y volvé a intentar. Si el problema sigue, avisá al administrador.</p><button class="btn" data-act="reload">Reintentar</button></div>`;
   } finally { booting = false; }
   if (booted) route();
 }

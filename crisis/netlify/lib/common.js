@@ -24,16 +24,35 @@ function rp(event) {
   return { origin, rpID: process.env.RP_ID || new URL(origin).hostname };
 }
 
-/* Verifica el token de sesión de Supabase y devuelve el miembro del PEC. */
-async function auth(event) {
+/* Sesión del pedido. Además del token de Supabase, exige que la sesión esté verificada con
+   huella / rostro (tabla verified_sessions), igual que la base de datos (pec_session_ok).
+   opts.allowUnverified: para los pasos del propio login (estado, registrar la primera huella). */
+const SESSION_DAYS = 30;
+async function auth(event, opts = {}) {
   const token = header(event, 'authorization').replace(/^Bearer\s+/i, '');
   if (!token) return { error: fail(401, 'Falta iniciar sesión') };
   const { data, error } = await db().auth.getUser(token);
   if (error || !data || !data.user) return { error: fail(401, 'Sesión inválida o vencida') };
   const { data: member } = await db().from('members').select('*').eq('user_id', data.user.id).eq('active', true).maybeSingle();
   if (!member) return { error: fail(403, 'Tu cuenta no está en el padrón del PEC') };
-  return { user: data.user, member, coord: member.admin || member.mesa || member.area === 'control' };
+  let sessionId = null;
+  try { sessionId = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).session_id || null; } catch (e) { /* token sin sesión */ }
+  const [{ count: pks }, { data: vs }, { data: cfg }] = await Promise.all([
+    db().from('passkeys').select('id', { count: 'exact', head: true }).eq('member_id', member.id),
+    sessionId ? db().from('verified_sessions').select('created_at').eq('session_id', sessionId).eq('member_id', member.id).maybeSingle() : Promise.resolve({ data: null }),
+    db().from('pec_settings').select('require_passkey').eq('id', 1).maybeSingle()
+  ]);
+  const hasPasskeys = (pks || 0) > 0, requirePasskey = !cfg || cfg.require_passkey !== false;
+  const verified = !!(vs && Date.now() - new Date(vs.created_at).getTime() < SESSION_DAYS * 864e5) || (!requirePasskey && !hasPasskeys);
+  if (!verified && !opts.allowUnverified) return { error: json(403, { error: 'Confirmá tu identidad con la huella o el rostro para continuar', code: 'unverified' }) };
+  return { user: data.user, member, coord: member.admin || member.mesa || member.area === 'control', sessionId, verified, hasPasskeys, requirePasskey };
 }
+
+/* Registro de accesos (lo ven los administradores en Gestión). Nunca rompe el pedido. */
+async function accessLog(memberId, ev, detail) {
+  try { await db().from('access_log').insert({ ts: Date.now(), member_id: memberId || null, event: ev, detail: String(detail || '').slice(0, 200) }); } catch (e) { /* noop */ }
+}
+const clientInfo = event => [header(event, 'x-nf-client-connection-ip') || header(event, 'x-forwarded-for').split(',')[0], (header(event, 'user-agent').match(/\(([^)]+)\)/) || [])[1] || ''].filter(Boolean).join(' · ').slice(0, 160);
 
 function normalizePhone(phone) {
   if (!phone) return null;
@@ -86,4 +105,4 @@ async function saveAck(alertId, member, st, via) {
   await db().from('log').insert({ id: uid('l'), ts: now, who: member.name, text: `Respondió la alerta «${al ? al.title : alertId}»: ${ACK[st]} (${via})` });
 }
 
-module.exports = { db, json, fail, parse, uid, header, siteUrl, rp, auth, normalizePhone, phoneTail, ackToken, readAckToken, inTarget, ALT, ACK, saveAck };
+module.exports = { accessLog, clientInfo,  db, json, fail, parse, uid, header, siteUrl, rp, auth, normalizePhone, phoneTail, ackToken, readAckToken, inTarget, ALT, ACK, saveAck };

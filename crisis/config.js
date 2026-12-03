@@ -6,6 +6,5 @@
 window.PEC_CONFIG = {
   supabaseUrl: '',
   supabaseAnonKey: '',
-  requireBiometric: true,   // después del primer ingreso por email, cada persona registra su huella / rostro
   lockMinutes: 15           // la app se bloquea tras este tiempo sin uso (0 = nunca)
 };

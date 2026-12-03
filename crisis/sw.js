@@ -1,6 +1,6 @@
 /* PEC · service worker: alertas push con la app cerrada y la app disponible con mala señal. */
-const CACHE = 'pec-v4';
-const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'data.js', 'auth.js', 'seed.js', 'config.js', 'ack.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/badge-96.png', 'img/pec-logo.jpg', 'vendor/supabase.min.js', 'vendor/simplewebauthn-browser.min.js'];
+const CACHE = 'pec-v5';
+const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'data.js', 'auth.js', 'seed.js', 'config.js', 'ack.html', 'ack.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/badge-96.png', 'img/pec-logo.jpg', 'vendor/supabase.min.js', 'vendor/simplewebauthn-browser.min.js'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -16,7 +16,7 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json(); } catch (x) { d = { title: 'Alerta PEC', body: e.data ? e.data.text() : '' }; }
   const opts = {
-    body: d.body, tag: d.tag || 'pec', renotify: true, requireInteraction: !!d.urgent, icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', 'img/pec-logo.jpg',
+    body: d.body, tag: d.tag || 'pec', renotify: true, requireInteraction: !!d.urgent, icon: 'icons/icon-192.png', badge: 'icons/badge-96.png',
     vibrate: d.urgent ? [600, 200, 600, 200, 600, 200, 600] : [200], data: d,
     actions: d.needAck ? [{ action: 'camino', title: 'En camino' }, { action: 'nodisp', title: 'No disponible' }] : []
   };

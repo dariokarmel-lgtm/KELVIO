@@ -363,3 +363,12 @@ details.adm summary{font-weight:600;cursor:pointer}
 .gate-brand small{display:block;font-weight:500;font-size:13px;color:#aab8de}
 .gate .logo{width:52px;height:52px}
 @media (max-width:520px){.sitebar .brand small{display:none}.statusbar .logo{display:none}}
+
+/* Seguridad del acceso */
+.gate input.code.act{font-size:24px;letter-spacing:.18em;text-transform:uppercase}
+.gate input[aria-invalid=true]{border-color:var(--red)}
+.actcode{font:700 clamp(30px,9vw,42px)/1.1 "Inter Tight",sans-serif;letter-spacing:.12em;text-align:center;background:var(--night);color:#fff;border-radius:10px;padding:16px 10px;margin:4px 0 14px;user-select:all;overflow-wrap:anywhere}
+#acc-log{max-height:340px;overflow:auto}
+#acc-log .ackrow{align-items:flex-start;gap:10px}
+#acc-log .acc.bad strong{color:var(--red)}
+.gate .mute{color:#b4c0e4}

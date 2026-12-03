@@ -7,8 +7,9 @@
    Hace:
      1. Crea el proyecto de Supabase "PEC" (o usa SUPABASE_REF) y espera a que esté listo.
      2. Carga schema.sql + seed.sql (tablas, roles, RLS, tiempo real, áreas y checklists).
-     3. Configura el login: sin registro abierto, email con código de 6 dígitos, URL del sitio.
-     4. Crea al primer administrador (Director del PEC, Mesa Directiva).
+     3. Configura el login: sin registro abierto, email con código de 8 dígitos, URL del sitio.
+     4. Crea al primer administrador (Director del PEC, Mesa Directiva) y muestra SU CÓDIGO DE ACTIVACIÓN:
+        con él registra su huella la primera vez (sin ese código, el email solo no alcanza para entrar).
      5. Crea el sitio en Netlify, genera las claves de notificaciones push (VAPID) y el secreto de los
         links de confirmación, y carga todas las variables de entorno.
      6. Publica el sitio con sus funciones.
@@ -62,11 +63,11 @@ async function supabase() {
 
 async function authConfig() {
   await SB('PATCH', `/projects/${st.ref}/config/auth`, {
-    site_url: st.siteUrl, uri_allow_list: st.siteUrl + '/**', disable_signup: true, external_email_enabled: true, mailer_otp_exp: 600,
+    site_url: st.siteUrl, uri_allow_list: st.siteUrl + '/**', disable_signup: true, external_email_enabled: true, mailer_otp_exp: 600, mailer_otp_length: 8,
     mailer_subjects_magic_link: 'Tu código para entrar al PEC',
     mailer_templates_magic_link_content: '<h2>PEC · Comunidad Judía del Paraguay</h2><p>Tu código para entrar al PEC es:</p><p style="font-size:32px;font-weight:700;letter-spacing:6px">{{ .Token }}</p><p>Vence en 10 minutos. Si no lo pediste, ignorá este mensaje.</p>'
   });
-  log('Login configurado: sin registro abierto, código de 6 dígitos por email');
+  log('Login configurado: sin registro abierto, código de 8 dígitos por email (vence en 10 minutos)');
 }
 
 async function admin() {
@@ -74,9 +75,11 @@ async function admin() {
   const base = st.supabaseUrl + '/auth/v1/admin/users', h = { apikey: st.service, Authorization: 'Bearer ' + st.service, 'Content-Type': 'application/json' };
   const r = await fetch(base, { method: 'POST', headers: h, body: JSON.stringify({ email: env.ADMIN_EMAIL, email_confirm: true }) });
   if (!r.ok && r.status !== 422) throw new Error('No pude crear el usuario administrador: ' + await r.text());
-  const q = `select pec_bootstrap_admin('${env.ADMIN_EMAIL.replace(/'/g, "''")}', '${(env.ADMIN_NAME || 'Director del PEC').replace(/'/g, "''")}', '${(env.ADMIN_PHONE || '').replace(/'/g, "''")}') as id`;
+  const q = `select pec_bootstrap_admin('${env.ADMIN_EMAIL.replace(/'/g, "''")}', '${(env.ADMIN_NAME || 'Director del PEC').replace(/'/g, "''")}', '${(env.ADMIN_PHONE || '').replace(/'/g, "''")}') as r`;
   const res = await SB('POST', `/projects/${st.ref}/database/query`, { query: q });
-  log('Primer administrador listo:', res && res[0] && res[0].id);
+  const out = (res && res[0] && res[0].r) || '';
+  log('Primer administrador listo.');
+  console.log('\n  ==> ' + out + '\n      Anotalo: se pide UNA vez, al registrar la huella. Vence en 7 días. No se guarda en ningún archivo.\n');
 }
 
 async function netlify() {
@@ -108,7 +111,7 @@ async function netlifyEnv() {
 function deploy() {
   // config.js con los valores públicos; se restaura el del repositorio al terminar.
   const cfgPath = path.join(ROOT, 'config.js'), orig = fs.readFileSync(cfgPath, 'utf8');
-  fs.writeFileSync(cfgPath, `window.PEC_CONFIG = ${JSON.stringify({ supabaseUrl: st.supabaseUrl, supabaseAnonKey: st.anon, requireBiometric: true, lockMinutes: 15 }, null, 2)};\n`);
+  fs.writeFileSync(cfgPath, `window.PEC_CONFIG = ${JSON.stringify({ supabaseUrl: st.supabaseUrl, supabaseAnonKey: st.anon, lockMinutes: 15 }, null, 2)};\n`);
   try {
     execSync(`npx --yes netlify-cli@17.38.1 deploy --prod --dir . --functions netlify/functions --site ${st.siteId} --message "PEC setup"`, { cwd: ROOT, stdio: 'inherit', env: Object.assign({}, env, { NETLIFY_AUTH_TOKEN: env.NETLIFY_AUTH_TOKEN }) });
   } finally { fs.writeFileSync(cfgPath, orig); }

@@ -85,6 +85,7 @@ Se necesitan:
 SUPABASE_ACCESS_TOKEN=sbp_…  NETLIFY_AUTH_TOKEN=nfp_…  ADMIN_EMAIL=director@…  ADMIN_NAME="Nombre"  ADMIN_PHONE="+595 981 …" \
   node tools/setup-cloud.js
 ```
+Al terminar muestra el **código de activación del primer administrador** (formato `XXXX-XXXX`): anotalo, se pide una sola vez para registrar tu huella y no queda guardado en ningún archivo.
 Las claves generadas quedan en `.pec-setup.json`, que no se sube al repositorio. Twilio (SMS) se agrega después con las variables `TWILIO_*` y `ONLY=env,deploy`.
 
 ### 1. Supabase
@@ -98,6 +99,7 @@ Las claves generadas quedan en `.pec-setup.json`, que no se sube al repositorio.
    - **Authentication → Sign In / Providers → Email**: habilitado, *Confirm email* activado.
    - **Authentication → Sign In / Providers**: desactivá **Allow new users to sign up**. Solo entra quien da de alta un administrador.
    - **Authentication → Email Templates → Magic Link**: el cuerpo tiene que incluir el código `{{ .Token }}`. Por ejemplo: `Tu código para entrar al PEC es: {{ .Token }}`.
+   - **Authentication → Sign In / Providers → Email**: *Email OTP Length* en **8** y *Email OTP Expiration* en **600** segundos.
    - **Authentication → URL Configuration → Site URL**: la URL de Netlify.
    - Recomendado: **SMTP propio** (por ejemplo Resend) en Authentication → Emails. El servidor de prueba de Supabase manda pocos emails por hora.
 4. Primer administrador:
@@ -106,7 +108,8 @@ Las claves generadas quedan en `.pec-setup.json`, que no se sube al repositorio.
       ```sql
       select pec_bootstrap_admin('tu@email.com', 'Tu Nombre', '+595 981 555 000');
       ```
-   Quedás como Director del PEC, integrante de la Mesa Directiva y administrador. El resto del padrón se carga desde la app: Equipos → Agregar persona.
+   Quedás como Director del PEC, integrante de la Mesa Directiva y administrador. La consulta devuelve tu **código de activación**: lo vas a necesitar una vez, para registrar tu huella. Si lo perdés o vence, volvé a correr la misma consulta.
+   El resto del padrón se carga desde la app: Equipos → Agregar persona.
 5. En **Project Settings → API** copiá la *Project URL*, la *anon key* y la *service_role key*. La service_role key **nunca** va en el código ni en `config.js`.
 
 ### 2. Netlify
@@ -132,7 +135,7 @@ Las claves generadas quedan en `.pec-setup.json`, que no se sube al repositorio.
 | `DEFAULT_COUNTRY_CODE` | `595` (Paraguay) por defecto. Para teléfonos cargados sin `+`: `0981 555 120` se envía como `+595 981 555 120`. |
 | `ESCALATE_MINUTES` | Minutos antes del reenvío automático (5 por defecto). |
 | `ALERT_SMS_ONLY_ON_ESCALATION=1` | Opcional. Ahorra SMS: primero solo push, y SMS solo a quien no respondió. |
-| `REQUIRE_BIOMETRIC=0`, `LOCK_MINUTES` | Opcionales. Por defecto la huella es obligatoria y la app se bloquea tras 15 minutos sin uso. |
+| `LOCK_MINUTES` | Opcional. La app se bloquea tras 15 minutos sin uso (por defecto). |
 
 3. Deploy.
 
@@ -142,28 +145,49 @@ Las claves generadas quedan en `.pec-setup.json`, que no se sube al repositorio.
 3. Para WhatsApp en sandbox, cada persona tiene que mandar primero el código `join …` al número del sandbox.
 
 ### 4. Cada integrante
-1. Abre la URL en el teléfono y entra con su email: le llega un código de 6 dígitos.
-2. Registra su **huella o rostro**. Desde ahí entra sin contraseña y la app se bloquea si no la usa.
-3. Agrega el PEC a la pantalla de inicio. En iPhone es obligatorio para recibir notificaciones: Compartir → Agregar a inicio.
-4. En **Mi puesto** toca **Activar** para recibir alertas con el teléfono bloqueado.
+1. Un administrador lo da de alta en **Equipos → Agregar persona**. La app le muestra al administrador un **código de activación** (`XXXX-XXXX`, vence en 7 días): se lo da **en persona o por llamada**, nunca por email.
+2. La persona abre la URL en el teléfono y entra con su email: le llega un código de 8 dígitos.
+3. Escribe el código de activación y registra su **huella o rostro**. Desde ahí entra con la huella, sin contraseña, y la app se bloquea si no la usa.
+4. Agrega el PEC a la pantalla de inicio. En iPhone es obligatorio para recibir notificaciones: Compartir → Agregar a inicio.
+5. En **Mi puesto** toca **Activar** para recibir alertas con el teléfono bloqueado.
+
+**Teléfono perdido, robado o cambiado:** un administrador abre a la persona en Equipos → *Datos y roles* → **Restablecer acceso**. Se borran sus huellas, se cierran sus sesiones y la app muestra un código de activación nuevo para el teléfono nuevo. El teléfono anterior deja de servir al instante.
 
 Hagan un simulacro con todos antes de necesitarlo. Una alerta de prueba a "Todo el PEC" muestra
 quién tiene todo configurado: notificación, SMS y respuesta.
 
 ## Seguridad
 
-- **Login sin contraseñas.**
-  - El primer acceso es por código al email. Solo funciona para emails ya cargados por un administrador: el registro abierto está apagado.
-  - Después se entra con **passkey** (WebAuthn): la huella o el rostro no salen del teléfono y el servidor guarda solo una clave pública.
+**Para entrar hacen falta tres cosas, y ninguna alcanza sola:**
+
+| | Qué es | Qué frena |
+|---|---|---|
+| 1. Email | Código de 8 dígitos al email, solo para emails cargados por un administrador (el registro abierto está apagado). Vence en 10 minutos. | Que entre alguien que no está en el padrón. |
+| 2. Código de activación | Lo emite un administrador al dar de alta o restablecer, y lo entrega en persona o por llamada. Un solo uso, vence en 7 días, se bloquea con 5 intentos fallidos. En la base se guarda solo su hash. | Que alguien que entró al email de un integrante registre **su** teléfono. |
+| 3. Huella o rostro | Passkey (WebAuthn): la huella no sale del teléfono y el servidor guarda solo una clave pública. Cada uso se verifica en el servidor, con protección contra respuestas repetidas. | Que alguien use un teléfono ajeno o una sesión robada. |
+
+- **La base de datos lo exige, no solo la app.** Una sesión abierta solo con el código por email no ve ningún dato: las reglas de la base (RLS) solo responden a sesiones verificadas con huella (`verified_sessions`). Cada 30 días se vuelve a pedir la huella.
+- **Otro dispositivo** (tablet, computadora): solo desde una sesión ya verificada con huella. La persona recibe un aviso en sus otros teléfonos (y por SMS si hay Twilio).
 - **Bloqueo.**
   - La app se bloquea al abrirla y tras `LOCK_MINUTES` sin uso, y se desbloquea con la huella.
   - Sin señal, el desbloqueo se verifica en el mismo teléfono.
   - Si llega una alerta con la app bloqueada, suena igual, pero hay que desbloquear para ver el contenido.
+- **Bajas y restablecimientos** cortan el acceso al instante: borran huellas, sesiones verificadas y suscripciones push. Al reactivar a alguien, entra con un código nuevo.
+- **Registro de accesos.** Ingresos, activaciones, dispositivos nuevos o quitados, restablecimientos e intentos rechazados (código errado, huella desconocida), con hora, IP y tipo de dispositivo. Lo ven los administradores en Gestión → Accesos recientes.
+- **Funciones de administrador** (`pec_bootstrap_admin`, `pec_issue_enroll_code`): la app no puede ejecutarlas. Solo el SQL Editor o las funciones del servidor.
 - **Permisos en la base** (RLS): son los descritos en Roles. La `service_role` se usa solo dentro de las Netlify Functions.
+- **El navegador solo ejecuta código del propio sitio** (Content-Security-Policy, sin scripts de terceros ni inline). Además: HTTPS obligatorio (HSTS), y el sitio no se puede incrustar en otra página.
 - **Links de confirmación por SMS.** Van firmados (HMAC) por alerta y persona, sirven solo para responder esa alerta y vencen a los 7 días.
 - **Webhooks de Twilio.** Se verifica la firma de Twilio.
 - **Formulario público.** Tiene límite de 5 envíos cada 10 minutos por conexión y un campo trampa para bots.
-- **Bajas.** Una baja borra las huellas y suscripciones push de esa persona y cierra sus sesiones.
+- **Sin huella obligatoria** (no recomendado): `update pec_settings set require_passkey = false;` permite entrar solo con el email a quien todavía no registró huella.
+
+### Pruebas de seguridad
+```
+node tests/login-security.test.js        # 46 casos: activación, huella, email robado, replay, 30 días, restablecer, bajas
+psql -d <base de prueba> -f tests/supabase-stub.sql -f supabase/schema.sql -f supabase/seed.sql -f tests/rls.test.sql
+```
+La segunda corre en un Postgres local vacío (simula lo mínimo de Supabase) y prueba los permisos de cada rol y de las sesiones sin verificar: cada línea tiene que terminar en `t`.
 
 ## Archivos
 
@@ -174,11 +198,12 @@ data.js                       capa de datos: demo (localStorage) o nube (Supabas
 auth.js                       acceso: código por email, huella / rostro, bloqueo, notificaciones push
 config.js                     configuración pública (la genera tools/make-config.js en el deploy)
 sw.js, manifest.webmanifest   app instalable, alertas push y uso con mala señal
-ack.html                      página para confirmar una alerta desde el link del SMS
+ack.html, ack.js              página para confirmar una alerta desde el link del SMS
 vendor/                       supabase-js y SimpleWebAuthn (copias locales: no dependen de un CDN en plena crisis)
 supabase/schema.sql, seed.sql base de datos, roles y estructura inicial
 netlify/functions/            dispatch-alert, alert-escalation, alert-ack, voice-ack, sms-inbound,
                               send-sms, push-subscribe, passkey, admin-members, public-report
+tests/                        pruebas del login seguro y de los permisos de la base
 ```
 
 ## Probar en modo demo

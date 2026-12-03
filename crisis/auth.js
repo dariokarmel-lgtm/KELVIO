@@ -1,40 +1,54 @@
-/* PEC · acceso seguro (solo en modo nube).
-   1. Primer ingreso: código de 6 dígitos por email (solo para emails cargados en el padrón).
-   2. Después cada persona registra su huella / rostro en el teléfono (passkey WebAuthn).
-      Desde ahí entra con la huella, sin contraseña.
-   3. La app se bloquea al abrirla y tras unos minutos sin uso: se desbloquea con la huella.
-      Si llega una alerta con la app bloqueada, suena igual y pide desbloquear para responder. */
+/* PEC · acceso seguro (solo en modo nube). Tres llaves, ninguna alcanza sola:
+   1. Código por email (solo emails cargados en el padrón por un administrador).
+   2. Primera vez: código de activación que da un administrador en mano o por teléfono, y con él se
+      registra la huella / rostro del teléfono (passkey WebAuthn). Quien entre al email de otra persona
+      no puede registrar su propio teléfono.
+   3. Desde ahí se entra con la huella. Una sesión abierta solo con el email NO ve datos (lo exige la
+      base de datos). Cada 30 días se vuelve a pedir la huella.
+   La app se bloquea al abrirla y tras unos minutos sin uso: se desbloquea con la huella.
+   Si llega una alerta con la app bloqueada, suena igual y pide desbloquear para responder. */
 window.PECAuth = (() => {
   const CFG = window.PEC_CONFIG || {}, D = window.PECData, sb = D && D.sb;
   const API = '/.netlify/functions/';
   const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const WA = window.SimpleWebAuthnBrowser;
-  const PKKEY = 'pec.pk', ACTKEY = 'pec.active';
-  let session = null, member = null, locked = false, gate = null, resolveReady = null, onUnlock = () => {}, email = '';
+  const PKKEY = 'pec.pk', NAMEKEY = 'pec.name', ACTKEY = 'pec.active';
+  let session = null, member = null, locked = false, gate = null, resolveReady = null, onUnlock = () => {}, email = '', st = null;
 
   /* ---------- helpers ---------- */
   async function api(name, body, method) {
     const { data } = await sb.auth.getSession();
     const r = await fetch(API + name, { method: method || 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, data.session ? { Authorization: 'Bearer ' + data.session.access_token } : {}), body: body ? JSON.stringify(body) : undefined });
     let d = {}; try { d = await r.json(); } catch (e) {}
-    if (!r.ok) throw new Error(d.error || `Error ${r.status}`);
+    if (!r.ok) { const err = new Error(d.error || `Error ${r.status}`); err.status = r.status; err.code = d.code; throw err; }
     return d;
   }
+  const webauthn = () => !!(WA && window.PublicKeyCredential);
   let pkAvail = null;
   async function platformAuth() {
     if (pkAvail !== null) return pkAvail;
-    try { pkAvail = !!(WA && window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (e) { pkAvail = false; }
+    try { pkAvail = !!(webauthn() && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (e) { pkAvail = false; }
     return pkAvail;
   }
   const deviceName = () => { const u = navigator.userAgent; return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'Este dispositivo'; };
   const touch = () => ls.set(ACTKEY, String(Date.now()));
   const idleTooLong = () => CFG.lockMinutes > 0 && Date.now() - (+ls.get(ACTKEY) || 0) > CFG.lockMinutes * 60000;
   const hasPkHere = () => member && ls.get(PKKEY) === member.id;
+  const first = () => esc(((member && member.name) || '').split(' ')[0]);
+  const netErr = e => e instanceof TypeError || (e && !e.status && !navigator.onLine);
 
-  async function loadMember() {
+  /* Estado de la cuenta según el servidor: { member, hasPasskeys, verified, requirePasskey, codeState } */
+  async function status() {
+    st = await api('passkey', { action: 'status' });
+    member = Object.assign({}, member && member.id === st.member.id ? member : {}, st.member);
+    ls.set(NAMEKEY, st.member.name);
+    return st;
+  }
+  async function loadMember() {   // fila completa (solo con sesión verificada; la base no la muestra antes)
     const { data } = await sb.from('members').select('*').eq('user_id', session.user.id).eq('active', true).maybeSingle();
-    member = data || null; return member;
+    if (data) member = data;
+    return member;
   }
 
   /* ---------- pantalla de acceso ---------- */
@@ -46,14 +60,15 @@ window.PECAuth = (() => {
   }
   function hide() { if (gate) gate.hidden = true; document.documentElement.classList.remove('gated'); }
   const msg = (t, bad) => { const o = gate && gate.querySelector('.gate-msg'); if (o) { o.textContent = t; o.classList.toggle('bad', !!bad); } };
-  const busy = (b, on, label) => { if (!b) return; b.disabled = on; if (label) { b.dataset.l = b.dataset.l || b.textContent; b.textContent = on ? label : b.dataset.l; } };
+  const busy = (b, on, label) => { if (!b) return; b.disabled = on; if (on && label) { b.dataset.l = b.dataset.l || b.textContent; b.textContent = label; } else if (!on && b.dataset.l) b.textContent = b.dataset.l; };
+  const LOST = '¿Perdiste o cambiaste el teléfono? Pedile a un administrador del PEC que restablezca tu acceso: te da un código de activación nuevo y tu teléfono anterior deja de servir.';
 
-  async function screenLogin(note) {
-    const pk = await platformAuth();
+  function screenLogin(note) {
+    const pk = webauthn();
     show(`<h1>Ingresar</h1>
       ${note ? `<p class="gate-note">${esc(note)}</p>` : ''}
       ${pk ? `<button class="btn red big primary" data-g="pk-login">Entrar con huella o rostro</button>
-        <p class="gate-or">o con un código por email</p>` : '<p>Te mandamos un código de 6 dígitos a tu email.</p>'}
+        <p class="gate-or">¿Primera vez o teléfono nuevo? Entrá con tu email</p>` : '<p>Te mandamos un código a tu email.</p>'}
       <form class="form" data-g="otp-send"><label for="g-email">Email registrado en el PEC</label>
         <input id="g-email" type="email" autocomplete="email" required value="${esc(email || ls.get('pec.email') || '')}">
         <button class="btn ${pk ? 'line' : 'red'} big" type="submit">Mandarme el código</button></form>
@@ -61,35 +76,52 @@ window.PECAuth = (() => {
       <p class="small gate-foot"><a href="#inicio">Volver al sitio</a></p>`);
   }
   function screenCode() {
-    show(`<h1>Revisá tu email</h1><p>Mandamos un código de 6 dígitos a <strong>${esc(email)}</strong>. Vence en unos minutos.</p>
-      <form class="form" data-g="otp-verify"><label for="g-code">Código</label>
+    show(`<h1>Revisá tu email</h1><p>Mandamos un código a <strong>${esc(email)}</strong>. Vence en 10 minutos.</p>
+      <form class="form" data-g="otp-verify"><label for="g-code">Código del email</label>
         <input id="g-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required class="code">
-        <button class="btn red big" type="submit">Entrar</button></form>
+        <button class="btn red big" type="submit">Continuar</button></form>
       <p class="gate-msg" aria-live="polite"></p>
       <p class="small gate-foot"><button class="lnk" data-g="back">Usar otro email</button> · <button class="lnk" data-g="resend">Reenviar código</button></p>`);
   }
+  /* Primera huella: pide el código de activación del administrador. */
   async function screenEnroll() {
-    const pk = await platformAuth();
-    if (!pk) {
-      show(`<h1>Hola, ${esc(member.name.split(' ')[0])}</h1><p>Este dispositivo no tiene huella ni reconocimiento facial disponible para el PEC. Vas a entrar con el código por email cada vez.</p>
-        <p class="small mute">Para entrar con huella, usá un teléfono con bloqueo por huella o rostro activado.</p>
-        <button class="btn red big primary" data-g="skip">Continuar</button>`);
+    const plat = await platformAuth(), optional = st && !st.requirePasskey;
+    if (!webauthn()) {
+      show(`<h1>Hola, ${first()}</h1><p>Este navegador no permite registrar huella ni rostro. Para entrar al PEC usá el navegador del teléfono (Safari en iPhone, Chrome en Android) con el bloqueo por huella, rostro o PIN activado.</p>
+        ${optional ? '<button class="btn red big primary" data-g="skip">Continuar sin huella</button>' : '<button class="btn line big primary" data-g="logout">Salir</button>'}`);
       return;
     }
-    show(`<h1>Registrá tu huella</h1><p>${esc(member.name.split(' ')[0])}, desde ahora vas a entrar al PEC con la huella o el rostro de este teléfono, sin contraseña. Si alguien toma tu teléfono desbloqueado, no puede abrir el PEC.</p>
-      <button class="btn red big primary" data-g="pk-register">Registrar huella / rostro</button>
+    const cs = st && st.codeState, codeMsg = { none: 'Todavía no tenés un código de activación.', expired: 'Tu código de activación venció.', locked: 'Tu código se bloqueó por demasiados intentos.' }[cs];
+    const needCode = !optional;
+    show(`<h1>Activá tu acceso</h1>
+      <p>${first()}, vas a registrar la huella o el rostro de este teléfono. Desde ahí entrás al PEC con la huella, sin contraseña, y nadie más puede abrirlo aunque tenga tu email.</p>
+      ${!plat ? '<p class="small mute">Este equipo no tiene huella propia: el navegador te va a ofrecer usar tu teléfono (código QR) o una llave de seguridad.</p>' : ''}
+      ${needCode ? `${codeMsg ? `<p class="gate-alarm" role="alert">${codeMsg} Pedile uno nuevo a un administrador del PEC.</p>` : ''}
+      <form class="form" data-g="enroll"><label for="g-act">Código de activación <span class="mute">(te lo da un administrador)</span></label>
+        <input id="g-act" class="code act" required autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="11" placeholder="XXXX-XXXX" pattern="[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}">
+        <button class="btn red big" type="submit">Registrar huella / rostro</button></form>`
+      : '<button class="btn red big primary" data-g="pk-register">Registrar huella / rostro</button>'}
       <p class="gate-msg" aria-live="polite"></p>
-      ${CFG.requireBiometric ? '' : '<p class="small gate-foot"><button class="lnk" data-g="skip">Ahora no</button></p>'}`);
+      <p class="small gate-foot">${optional ? '<button class="lnk" data-g="skip">Ahora no</button> · ' : ''}<button class="lnk" data-g="logout">Salir</button></p>`);
+  }
+  /* La cuenta ya tiene huella: el email solo no alcanza. */
+  function screenNeedPasskey(expired) {
+    show(`<h1>${expired ? 'Confirmá que sos vos' : `Hola, ${first()}`}</h1>
+      <p>${expired ? 'Por seguridad, cada tanto el PEC vuelve a pedir la huella.' : 'Tu cuenta ya tiene huella registrada. Con el código por email solo no alcanza: entrá con la huella o el rostro del teléfono que registraste.'}</p>
+      <button class="btn red big primary" data-g="pk-login">Entrar con huella o rostro</button>
+      <p class="gate-msg" aria-live="polite"></p>
+      <p class="small mute">${LOST}</p>
+      <p class="small gate-foot"><button class="lnk" data-g="logout">Salir</button></p>`);
   }
   function screenLock(alarm) {
     show(`<h1>PEC bloqueado</h1>
       ${alarm ? `<p class="gate-alarm" role="alert">Tenés ${alarm} alerta${alarm > 1 ? 's' : ''} sin responder. Desbloqueá para verla${alarm > 1 ? 's' : ''} y responder.</p>` : `<p>${esc(member ? member.name : '')}</p>`}
       <button class="btn red big primary" data-g="pk-unlock">Desbloquear con huella o rostro</button>
       <p class="gate-msg" aria-live="polite"></p>
-      <p class="small gate-foot"><button class="lnk" data-g="logout">Entrar con otra cuenta o con código</button></p>`);
+      <p class="small gate-foot"><button class="lnk" data-g="logout">Entrar con el email u otra cuenta</button></p>`);
   }
-  function screenNotMember() {
-    show(`<h1>Sin acceso</h1><p>La cuenta <strong>${esc(session.user.email)}</strong> no está activa en el padrón del PEC. Pedile a un administrador que te dé de alta.</p>
+  function screenNotMember(mail) {
+    show(`<h1>Sin acceso</h1><p>La cuenta <strong>${esc(mail || (session && session.user.email) || '')}</strong> no está activa en el padrón del PEC. Pedile a un administrador que te dé de alta.</p>
       <button class="btn line big primary" data-g="logout">Salir</button>`);
   }
 
@@ -105,15 +137,19 @@ window.PECAuth = (() => {
   }
   async function passkeyLogin(btn) {
     busy(btn, true, 'Esperando la huella…'); msg('');
-    if (locked && member && !navigator.onLine) { try { await offlineUnlock(); } catch (e) { busy(btn, false); msg(e.name === 'NotAllowedError' ? 'Se canceló o no se reconoció la huella.' : e.message, true); } return; }
+    if (member && !navigator.onLine) { try { await offlineUnlock(); } catch (e) { busy(btn, false); msg(e.name === 'NotAllowedError' ? 'Se canceló o no se reconoció la huella.' : e.message, true); } return; }
     try {
       const o = await api('passkey', { action: 'login-options' });
       const response = await WA.startAuthentication({ optionsJSON: o.options });
       const r = await api('passkey', { action: 'login-verify', challengeId: o.challengeId, response });
-      let v = await sb.auth.verifyOtp({ token_hash: r.tokenHash, type: 'magiclink' });
-      if (v.error) v = await sb.auth.verifyOtp({ token_hash: r.tokenHash, type: 'email' });
-      if (v.error) throw v.error;
-      session = v.data.session; ls.set(PKKEY, r.member);
+      if (!r.bound) {   // sesión nueva: se abre con el token de un solo uso y se marca verificada
+        let v = await sb.auth.verifyOtp({ token_hash: r.tokenHash, type: 'magiclink' });
+        if (v.error) v = await sb.auth.verifyOtp({ token_hash: r.tokenHash, type: 'email' });
+        if (v.error) throw v.error;
+        session = v.data.session;
+        await api('passkey', { action: 'bind', bindId: r.bindId });
+      }
+      ls.set(PKKEY, r.member); ls.set(NAMEKEY, r.name);
       if (member && member.id && member.id !== r.member) { location.reload(); return; }   // otra persona en este dispositivo
       await after();
     } catch (e) {
@@ -121,32 +157,40 @@ window.PECAuth = (() => {
       msg(e && e.name === 'NotAllowedError' ? 'Se canceló o no se reconoció la huella. Probá de nuevo.' : (e.message || 'No se pudo entrar.'), true);
     }
   }
-  async function passkeyRegister(btn) {
-    busy(btn, true, 'Esperando la huella…'); msg('');
+  async function passkeyRegister(btn, code) {
+    busy(btn, true, 'Verificando…'); msg('');
     try {
-      const o = await api('passkey', { action: 'reg-options' });
+      const o = await api('passkey', { action: 'reg-options', code });
+      busy(btn, true, 'Esperando la huella…');
       const response = await WA.startRegistration({ optionsJSON: o.options });
       await api('passkey', { action: 'reg-verify', challengeId: o.challengeId, response, device: deviceName() });
-      ls.set(PKKEY, member.id); finish();
+      ls.set(PKKEY, member.id); await after();
     } catch (e) {
       busy(btn, false);
-      msg(e && e.name === 'InvalidStateError' ? 'Este teléfono ya estaba registrado.' : e && e.name === 'NotAllowedError' ? 'Se canceló. Tocá de nuevo para registrar.' : (e.message || 'No se pudo registrar.'), true);
-      if (e && e.name === 'InvalidStateError') { ls.set(PKKEY, member.id); setTimeout(finish, 900); }
+      msg(e && e.name === 'InvalidStateError' ? 'Este teléfono ya estaba registrado: entrá con la huella.' : e && e.name === 'NotAllowedError' ? 'Se canceló. Tocá de nuevo para registrar.' : (e.message || 'No se pudo registrar.'), true);
+      if (e && e.code === 'enroll_code') { const i = gate.querySelector('#g-act'); if (i) { i.select(); i.setAttribute('aria-invalid', 'true'); } }
     }
   }
+  /* Con sesión de Supabase abierta: decide qué falta (huella, activación) o entra. */
   async function after() {
-    if (!(await loadMember())) { screenNotMember(); return; }
-    if (hasPkHere()) { finish(); return; }
-    let devs = []; try { devs = (await api('passkey', { action: 'list' })).devices; } catch (e) {}
-    if (CFG.requireBiometric !== false || !devs.length) await screenEnroll(); else finish();
+    try { await status(); }
+    catch (e) {
+      if (e.status === 403 && e.code !== 'unverified') { screenNotMember(); return; }
+      if (netErr(e) && ls.get(PKKEY)) { member = { id: ls.get(PKKEY), name: ls.get(NAMEKEY) || '' }; locked = true; screenLock(0); return; }
+      screenLogin(e.message); return;
+    }
+    if (st.verified) { await loadMember(); finish(); return; }
+    if (st.hasPasskeys) { screenNeedPasskey(ls.get(PKKEY) === member.id); return; }
+    await screenEnroll();
   }
   function finish() {
     locked = false; touch(); hide();
     if (resolveReady) { const r = resolveReady; resolveReady = null; r(member); } else onUnlock(member);
   }
   async function logout() {
+    try { await api('passkey', { action: 'logout' }); } catch (e) {}
     try { await sb.auth.signOut(); } catch (e) {}
-    ls.del(PKKEY); D.clearLocal && D.clearLocal(); member = null; session = null; locked = false;
+    ls.del(PKKEY); ls.del(NAMEKEY); D.clearLocal && D.clearLocal(); member = null; session = null; locked = false;
     location.hash = '#entrar'; location.reload();
   }
 
@@ -164,7 +208,7 @@ window.PECAuth = (() => {
     busy(btn, true, 'Enviando…');
     const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
     busy(btn, false);
-    if (error) { msg(/signups not allowed|not found|Otp/i.test(error.message) ? 'Ese email no está registrado en el PEC.' : error.message, true); return false; }
+    if (error) { msg(/signups not allowed|not found|Otp/i.test(error.message) ? 'Ese email no está registrado en el PEC.' : /rate|seconds/i.test(error.message) ? 'Esperá un minuto antes de pedir otro código.' : error.message, true); return false; }
     return true;
   }
   document.addEventListener('submit', async e => {
@@ -180,7 +224,17 @@ window.PECAuth = (() => {
       if (error) { msg('Código incorrecto o vencido.', true); return; }
       session = data.session; await after();
     }
+    if (f.dataset.g === 'enroll') passkeyRegister(f.querySelector('button'), f.querySelector('#g-act').value);
   }, true);
+
+  /* El servidor puede retirar el acceso (baja, acceso restablecido, 30 días): se revisa al volver a la app. */
+  let lastCheck = Date.now();
+  async function recheck() {
+    if (!member || locked || resolveReady || !navigator.onLine || Date.now() - lastCheck < 120000) return;
+    lastCheck = Date.now();
+    try { await status(); if (!st.verified) { locked = true; screenNeedPasskey(true); if (window.PECApp) window.PECApp.locked(); } }
+    catch (e) { if (e.status === 403 && e.code !== 'unverified') logout(); else if (e.status === 401) screenLogin('Tu sesión venció. Volvé a entrar.'); }
+  }
 
   /* ---------- bloqueo por inactividad ---------- */
   function lock() {
@@ -189,8 +243,9 @@ window.PECAuth = (() => {
     if (window.PECApp) window.PECApp.locked();
   }
   ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if (!locked) touch(); }, { passive: true }));
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && idleTooLong()) lock(); else if (document.visibilityState === 'hidden' && !locked) touch(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && idleTooLong()) lock(); else if (document.visibilityState === 'visible') recheck(); else if (!locked) touch(); });
   setInterval(() => { if (document.visibilityState === 'visible' && idleTooLong()) lock(); }, 20000);
+  setInterval(recheck, 600000);
 
   /* ---------- push ---------- */
   async function pushState() {
@@ -219,12 +274,13 @@ window.PECAuth = (() => {
       return new Promise(async res => {
         resolveReady = res;
         const { data } = await sb.auth.getSession(); session = data.session;
-        if (!session) { await screenLogin(); return; }
-        if (!(await loadMember().catch(() => null))) {
-          if (!navigator.onLine && ls.get(PKKEY)) { member = { id: ls.get(PKKEY), name: '' }; }   // sin señal: confiar en la sesión guardada
-          else { screenNotMember(); return; }
+        if (!session) { screenLogin(); return; }
+        // Con huella en este teléfono: abre bloqueada y se desbloquea con la huella (también sin señal).
+        if (ls.get(PKKEY) && CFG.lockMinutes !== 0) {
+          member = { id: ls.get(PKKEY), name: ls.get(NAMEKEY) || '' };
+          if (session.user && navigator.onLine) status().catch(() => {});   // completa el nombre en segundo plano
+          locked = true; screenLock(0); return;
         }
-        if (hasPkHere() && CFG.lockMinutes !== 0) { locked = true; screenLock(0); return; }
         await after();
       });
     },
