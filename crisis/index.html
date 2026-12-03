@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>MATZAV Sala de Crisis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<!-- ============ SITIO PÚBLICO ============ -->
+<div id="site">
+  <header class="sitebar band">
+    <a class="brand" href="#inicio"><span class="mark">מצב</span> MATZAV</a>
+    <nav class="sitenav">
+      <a href="#como">Cómo trabajamos</a>
+      <a href="#equipo">Áreas</a>
+      <a href="#reportar">Reportar</a>
+      <a class="btn small" href="#tablero">Ingresar al sistema</a>
+    </nav>
+  </header>
+
+  <section class="hero band">
+    <div class="hero-text">
+      <h1>Comité de Crisis Comunitario</h1>
+      <p class="lead">Coordinamos la respuesta de la comunidad ante emergencias. Seguridad, salud, contención y comunicación trabajan desde una sola sala de situación, con información verificada.</p>
+      <div class="hero-cta">
+        <a class="btn red" href="#reportar">Reportar información</a>
+        <a class="btn ghost" href="#tablero">Soy parte del equipo</a>
+      </div>
+      <p class="hero-911"><strong>¿Hay riesgo de vida ahora?</strong> Llamá primero al <strong class="nowrap">911</strong> (policía) o al <strong class="nowrap">107</strong> (emergencias médicas).</p>
+    </div>
+    <div class="fig hero-fig" id="heroFig" aria-label="Diagrama: la información entra al Control Room y sale hacia cada área"></div>
+  </section>
+
+  <section class="band" id="como">
+    <h2>Cómo trabajamos</h2>
+    <div class="steps">
+      <div class="step"><span class="num">1</span><h3>Recibimos</h3><p>Llamadas de afuera, medios, redes, autoridades y los responsables de cada área. Todo entra a un solo lugar: el Control Room.</p></div>
+      <div class="step"><span class="num">2</span><h3>Verificamos y priorizamos</h3><p>Cada dato se confirma con dos fuentes antes de difundirse, y recibe una prioridad de P1 (vidas en riesgo) a P4 (informativo).</p></div>
+      <div class="step"><span class="num">3</span><h3>Distribuimos para decidir</h3><p>Cada área recibe lo que le toca. Presidencia decide con el cuadro completo, y cada decisión queda registrada.</p></div>
+    </div>
+  </section>
+
+  <section class="band tint" id="equipo">
+    <h2>Las áreas del comité</h2>
+    <div class="area-grid" id="siteAreas"></div>
+  </section>
+
+  <section class="band" id="reportar">
+    <div class="report-wrap">
+      <div>
+        <h2>Reportar información</h2>
+        <p>Si viste o escuchaste algo relevante durante una emergencia, contanos. Llega directo al Control Room, que lo verifica antes de actuar.</p>
+        <p class="note">No uses este formulario para pedir ayuda urgente: si hay riesgo de vida llamá al 911 o al 107.</p>
+        <dl class="contacts">
+          <dt>Línea de crisis</dt><dd class="nowrap">0800 555 0180</dd>
+          <dt>Correo</dt><dd>crisis@comunidad.example</dd>
+        </dl>
+      </div>
+      <form id="publicForm" class="panel form">
+        <label for="pf-name">Tu nombre</label>
+        <input id="pf-name" required autocomplete="name">
+        <label for="pf-phone">Teléfono de contacto</label>
+        <input id="pf-phone" type="tel" autocomplete="tel">
+        <label for="pf-what">¿Qué pasó?</label>
+        <textarea id="pf-what" rows="4" required></textarea>
+        <label for="pf-where">¿Dónde?</label>
+        <input id="pf-where">
+        <fieldset class="seg" id="pf-urg">
+          <legend>¿Qué tan urgente es?</legend>
+          <label><input type="radio" name="urg" value="1"> Hay personas en peligro</label>
+          <label><input type="radio" name="urg" value="2"> Urgente</label>
+          <label><input type="radio" name="urg" value="3" checked> Para informar</label>
+        </fieldset>
+        <button class="btn red" type="submit">Enviar al Control Room</button>
+        <p class="ok-msg" id="pf-ok" hidden>Recibido. El Control Room ya lo tiene en su lista. Si hay riesgo de vida, llamá al 911.</p>
+      </form>
+    </div>
+  </section>
+
+  <footer class="band footer">
+    <div><span class="brand"><span class="mark">מצב</span> MATZAV</span><p>Comité de Crisis Comunitario. Teléfonos y nombres de este sitio son de ejemplo.</p></div>
+    <div><a href="#tablero" class="btn small">Ingresar al sistema</a></div>
+  </footer>
+</div>
+
+<!-- ============ APP INTERNA ============ -->
+<div id="app" hidden>
+  <header class="statusbar" id="statusbar"></header>
+  <nav class="tabs" id="tabs">
+    <a href="#tablero" data-tab="tablero">Tablero</a>
+    <a href="#control" data-tab="control">Control Room</a>
+    <a href="#areas" data-tab="areas">Áreas</a>
+    <a href="#decisiones" data-tab="decisiones">Decisiones</a>
+    <a href="#bitacora" data-tab="bitacora">Bitácora</a>
+    <a href="#gestion" data-tab="gestion">Gestión</a>
+  </nav>
+  <main id="view" class="band"></main>
+</div>
+
+<dialog id="dlg"><div id="dlgBody"></div></dialog>
+
+<script src="seed.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
