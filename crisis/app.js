@@ -53,7 +53,7 @@ const isAdmin = () => !!(me() || {}).admin;
 const isMesa = () => { const m = me(); return !!m && (m.mesa || m.admin); };
 const isCoord = () => { const m = me(); return !!m && (m.mesa || m.admin || m.area === 'control'); };
 const roleLine = m => m.role ? `<span class="role">${esc(m.role)}</span>` : '';
-const hhmm = ts => new Date(ts).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+const hhmm = ts => new Date(ts).toLocaleTimeString('es-PY', { hour: '2-digit', minute: '2-digit' });
 const isOpen = it => !CLOSED.includes(it.status);
 function ago(ts) { const m = Math.round((Date.now() - ts) / 60000); if (m < 1) return 'recién'; if (m < 60) return `hace ${m} min`; return `hace ${Math.floor(m / 60)} h ${m % 60} min`; }
 function clock(ms) { const s = Math.max(0, Math.floor(ms / 1000)), p = n => String(n).padStart(2, '0'); return `${p(Math.floor(s / 3600))}:${p(Math.floor(s % 3600 / 60))}:${p(s % 60)}`; }
@@ -143,7 +143,7 @@ function route() {
   const isApp = APPV.includes(h) || h.startsWith('area-');
   $('#site').hidden = isApp; $('#app').hidden = !isApp;
   if (!isApp) { $('#alarm').hidden = true; if (CLOUD) A.toSite(); renderSite(); const t = h !== 'inicio' && document.getElementById(h); t ? t.scrollIntoView() : window.scrollTo(0, 0); return; }
-  if (!booted) { if (CLOUD) A.toApp(); $('#statusbar').innerHTML = '<span class="brand"><span class="mark">PEC</span></span><div class="title">Conectando…</div>'; $('#view').innerHTML = '<p class="empty">Cargando el PEC…</p>'; boot(); return; }
+  if (!booted) { if (CLOUD) A.toApp(); $('#statusbar').innerHTML = '<span class="brand"><img class="logo" src="img/pec-logo.jpg" alt=""></span><div class="title">Conectando…</div>'; $('#view').innerHTML = '<p class="empty">Cargando el PEC…</p>'; boot(); return; }
   if (h === 'entrar') { if (me()) { location.replace('#' + (me().team === 'campo' ? 'puesto' : 'tablero')); return; } h = 'puesto'; }
   render(); window.scrollTo(0, 0);
   if (!me() && !CLOUD) identity();
@@ -171,7 +171,7 @@ function render() {
 function renderBar() {
   const c = S.crisis, lv = c.active ? c.level : 0, el = $('#statusbar'), m = me();
   el.className = 'statusbar l' + lv;
-  el.innerHTML = `<a class="brand" href="#inicio" aria-label="Sitio público"><span class="mark">PEC</span></a>
+  el.innerHTML = `<a class="brand" href="#inicio" aria-label="Sitio público"><img class="logo" src="img/pec-logo.jpg" alt=""></a>
     <div class="title">${c.active ? esc(c.title) : 'Sin crisis activa'}<small>${c.active ? `Fase de ${PHASES[c.phase].toLowerCase()}, desde las ${hhmm(c.start)}` : 'PEC en guardia'}</small></div>
     <span class="lvl">${LEVELS[lv]}</span>
     ${c.active ? `<span class="clock" data-clock>${clock(Date.now() - c.start)}</span>` : ''}
@@ -331,7 +331,7 @@ function vEquipos() {
   <div class="tally">${[['sitio', 'En posición'], ['ocupado', 'Ocupados'], ['camino', 'En camino'], ['disponible', 'Disponibles'], ['apoyo', 'Piden apoyo'], ['fuera', 'Fuera de servicio']].map(([k, l]) => `<div class="ms-${k}"><b>${cnt(k)}</b><span>${l}</span></div>`).join('')}</div>
   <div class="cols">${col('sala')}${col('campo')}</div>
   ${isAdmin() ? `<details class="panel" style="margin-top:22px"><summary style="font-weight:600;cursor:pointer">Agregar persona al PEC</summary>
-    <form class="form" data-form="addmember"><div class="grid2"><div><label for="am-name">Nombre</label><input id="am-name" required></div><div><label for="am-phone">Celular (para SMS)</label><input id="am-phone" type="tel" placeholder="+54 9 11 5555 0000"></div></div>
+    <form class="form" data-form="addmember"><div class="grid2"><div><label for="am-name">Nombre</label><input id="am-name" required></div><div><label for="am-phone">Celular (para SMS)</label><input id="am-phone" type="tel" placeholder="+595 981 555 000"></div></div>
     ${CLOUD ? '<label for="am-email">Email (para entrar a la app)</label><input id="am-email" type="email" placeholder="Sin email: solo recibe alertas por SMS">' : ''}
     <div class="grid2"><div><label for="am-area">Área</label><select id="am-area">${S.areas.map(a => `<option value="${a.id}">${esc(a.full)}</option>`).join('')}</select></div><div><label for="am-team">Equipo</label><select id="am-team">${opts(TEAMS, 'campo')}</select></div></div>
     <label for="am-role">Cargo (opcional)</label><input id="am-role" placeholder="Ej.: Asesor jurídico, Jefe de Seguridad">
@@ -578,7 +578,7 @@ function identity() {
 }
 function sitrepText() {
   const c = S.crisis, open = sortItems(S.items.filter(isOpen)), now = Date.now();
-  const L = [`PARTE DE SITUACIÓN PEC · ${new Date(now).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })}`,
+  const L = [`PARTE DE SITUACIÓN PEC · ${new Date(now).toLocaleString('es-PY', { dateStyle: 'short', timeStyle: 'short' })}`,
     c.active ? `${c.title}\nNivel ${c.level} (${LEVELS[c.level]}) · Fase de ${PHASES[c.phase].toLowerCase()} · ${clock(now - c.start)} transcurrido` : 'Sin crisis activa', '',
     `Entradas: ${S.items.length} en total, ${open.length} abiertas, ${open.filter(i => i.pri === 1).length} críticas.`,
     `Equipos: ${people().filter(m => m.team === 'sala').length} en sala, ${people().filter(m => m.team === 'campo').length} en campo (${people().filter(m => m.team === 'campo' && ['sitio', 'ocupado'].includes(m.st)).length} en posición, ${people().filter(m => m.st === 'camino').length} en camino, ${people().filter(m => m.st === 'apoyo').length} piden apoyo).`, '', 'ABIERTAS POR PRIORIDAD'];
@@ -604,7 +604,7 @@ function copy(text, out) {
 /* Gestión (modo nube): dispositivos con huella y estado de las notificaciones. */
 function fillAccount() {
   A.devices().then(list => { const el = $('#devs'); if (!el) return;
-    el.innerHTML = list.length ? list.map(d => `<div class="ackrow"><span>${esc(d.device || 'Dispositivo')} <span class="mute">· registrado ${new Date(d.created_at).toLocaleDateString('es-AR')}${d.last_used_at ? ', último uso ' + new Date(d.last_used_at).toLocaleDateString('es-AR') : ''}</span></span><button class="lnk" data-act="rm-device" data-id="${esc(d.id)}">Quitar</button></div>`).join('') : '<span class="late">Ningún dispositivo registrado: vas a entrar con código por email.</span>';
+    el.innerHTML = list.length ? list.map(d => `<div class="ackrow"><span>${esc(d.device || 'Dispositivo')} <span class="mute">· registrado ${new Date(d.created_at).toLocaleDateString('es-PY')}${d.last_used_at ? ', último uso ' + new Date(d.last_used_at).toLocaleDateString('es-PY') : ''}</span></span><button class="lnk" data-act="rm-device" data-id="${esc(d.id)}">Quitar</button></div>`).join('') : '<span class="late">Ningún dispositivo registrado: vas a entrar con código por email.</span>';
   }).catch(() => { const el = $('#devs'); if (el) el.textContent = 'Sin conexión para ver los dispositivos.'; });
   A.pushState().then(st => { ui.push = st; const el = $('#push-st'); if (!el) return;
     el.innerHTML = { on: '<span style="color:var(--green);font-weight:600">Activadas en este dispositivo.</span>', off: 'Desactivadas. <button class="btn small" data-act="push-on">Activar</button>', denied: 'Bloqueadas en el navegador: habilitalas en sus ajustes.', unsupported: 'Este navegador no las admite. Las alertas te llegan por SMS.' }[st]; });
@@ -844,7 +844,7 @@ function drawHero() {
   const ins = ['Llamadas', 'Medios', 'Redes', 'Autoridades', 'Comunidad', 'Campo'];
   const outs = (S ? S.areas : window.PEC_AREAS).filter(a => a.id !== 'control').map(a => a.name);
   const tw = s => s.length * 7.6 + 26, ph = 32, wide = W >= 560;
-  const pill = (x, y, w, t, cls) => `<g class="${cls}"><rect x="${x}" y="${y}" width="${w}" height="${ph}" rx="16" fill="#1f2428" stroke="#3a4148"/><text x="${x + w / 2}" y="${y + 21}" text-anchor="middle" fill="#eef1f3" font-size="14">${esc(t)}</text></g>`;
+  const pill = (x, y, w, t, cls) => `<g class="${cls}"><rect x="${x}" y="${y}" width="${w}" height="${ph}" rx="16" fill="#132a6e" stroke="#2f4795"/><text x="${x + w / 2}" y="${y + 21}" text-anchor="middle" fill="#eef1f3" font-size="14">${esc(t)}</text></g>`;
   const motion = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const dot = (path, col, i, n) => motion ? `<circle r="4" fill="${col}" visibility="hidden"><set attributeName="visibility" to="visible" begin="${(i / n * 3.2).toFixed(2)}s"/><animateMotion dur="3.2s" begin="${(i / n * 3.2).toFixed(2)}s" repeatCount="indefinite" path="${path}"/></circle>` : '';
   let s = '', paths = [], cx, cy, cw, ch;
@@ -852,9 +852,9 @@ function drawHero() {
     cw = Math.min(200, W * .26); ch = 96; cx = W / 2 - cw / 2; cy = H / 2 - ch / 2;
     const gapIn = (H - 40) / ins.length, gapOut = (H - 40) / outs.length, wi = Math.max(...ins.map(tw)), wo = Math.max(...outs.map(tw));
     ins.forEach((t, i) => { const y = 20 + gapIn * (i + .5) - ph / 2, x2 = wi, p = `M${x2},${y + ph / 2} C${(x2 + cx) / 2},${y + ph / 2} ${(x2 + cx) / 2},${H / 2} ${cx},${H / 2}`;
-      paths.push(`<path d="${p}" fill="none" stroke="#4a535b" stroke-width="1.5"/>` + dot(p, '#9fb4ff', i, ins.length)); s += pill(wi - tw(t), y, tw(t), t, 'in'); });
+      paths.push(`<path d="${p}" fill="none" stroke="#3a5299" stroke-width="1.5"/>` + dot(p, '#9fb4ff', i, ins.length)); s += pill(wi - tw(t), y, tw(t), t, 'in'); });
     outs.forEach((t, i) => { const y = 20 + gapOut * (i + .5) - ph / 2, x1 = W - wo, p = `M${cx + cw},${H / 2} C${(cx + cw + x1) / 2},${H / 2} ${(cx + cw + x1) / 2},${y + ph / 2} ${x1},${y + ph / 2}`;
-      paths.push(`<path d="${p}" fill="none" stroke="#4a535b" stroke-width="1.5"/>` + dot(p, '#ff5247', i, outs.length)); s += pill(x1, y, tw(t), t, 'out'); });
+      paths.push(`<path d="${p}" fill="none" stroke="#3a5299" stroke-width="1.5"/>` + dot(p, '#ff5247', i, outs.length)); s += pill(x1, y, tw(t), t, 'out'); });
   } else {
     const cols = 3, cwid = (W - 16) / cols, rowH = ph + 10;
     cw = Math.min(220, W * .7); ch = 76; cx = W / 2 - cw / 2;
@@ -864,14 +864,14 @@ function drawHero() {
       const r = Math.floor(i / cols), inRow = Math.min(cols, list.length - r * cols), c = i % cols, w = Math.min(cwid - 8, tw(t));
       const x = W / 2 + (c - (inRow - 1) / 2) * cwid - w / 2, y = y0 + r * rowH, mx = x + w / 2;
       const p = toCenter ? `M${mx},${y + ph} C${mx},${cy - 10} ${W / 2},${y + ph + 20} ${W / 2},${cy}` : `M${W / 2},${cy + ch} C${W / 2},${y - 20} ${mx},${cy + ch + 10} ${mx},${y}`;
-      paths.push(`<path d="${p}" fill="none" stroke="#4a535b" stroke-width="1.2"/>` + dot(p, col, i, list.length)); s += pill(x, y, w, t, cls);
+      paths.push(`<path d="${p}" fill="none" stroke="#3a5299" stroke-width="1.2"/>` + dot(p, col, i, list.length)); s += pill(x, y, w, t, cls);
     });
     place(ins, 0, 'in', true, '#9fb4ff'); place(outs, outStart, 'out', false, '#ff5247');
   }
   const center = `<rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" rx="14" fill="#d8201a"/>
     <text x="${W / 2}" y="${cy + ch / 2 - 4}" text-anchor="middle" fill="#fff" font-size="20" font-weight="700" font-family="Inter Tight,Inter,sans-serif" style="stroke:none">Control Room</text>
     <text x="${W / 2}" y="${cy + ch / 2 + 18}" text-anchor="middle" fill="#ffe1de" font-size="14" style="stroke:none">verifica y prioriza</text>`;
-  const lbl = wide ? `<text x="0" y="12" fill="#9ea8b1" font-size="13">Entra información</text><text x="${W}" y="12" text-anchor="end" fill="#9ea8b1" font-size="13">Sale a cada área</text>` : '';
+  const lbl = wide ? `<text x="0" y="12" fill="#aab8de" font-size="13">Entra información</text><text x="${W}" y="12" text-anchor="end" fill="#aab8de" font-size="13">Sale a cada área</text>` : '';
   fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="La información entra al Control Room y sale hacia cada área">${lbl}${paths.join('')}${s}${center}</svg>`;
 }
 const heroRO = new ResizeObserver(drawHero); heroRO.observe(fig);

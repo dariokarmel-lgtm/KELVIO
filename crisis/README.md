@@ -1,5 +1,7 @@
 # PEC · Plan de Emergencia Comunitario
 
+Comunidad Judía del Paraguay · קהילה יהודית בפרגוואי
+
 App + sitio web del PEC con tres funciones:
 - **Canal de alerta.** Activa a todo el PEC o a un grupo y muestra en minutos quién está en camino y quién no.
 - **Canal de comunicación** entre la sala de crisis y los equipos en el campo. No depende de WhatsApp.
@@ -77,6 +79,14 @@ Se necesitan:
 - **Netlify**: sitio y funciones.
 - **Twilio**: SMS, y opcionalmente WhatsApp y llamada.
 
+### Opción rápida: todo automático
+`tools/setup-cloud.js` hace los pasos 1 y 2 completos: crea el proyecto, carga la base, configura el login, crea al primer administrador, crea el sitio, genera las claves de notificaciones push y publica.
+```
+SUPABASE_ACCESS_TOKEN=sbp_…  NETLIFY_AUTH_TOKEN=nfp_…  ADMIN_EMAIL=director@…  ADMIN_NAME="Nombre"  ADMIN_PHONE="+595 981 …" \
+  node tools/setup-cloud.js
+```
+Las claves generadas quedan en `.pec-setup.json`, que no se sube al repositorio. Twilio (SMS) se agrega después con las variables `TWILIO_*` y `ONLY=env,deploy`.
+
 ### 1. Supabase
 1. Creá un proyecto **nuevo y separado** (no uses el de KALVIO ni el de InstructorLog).
 2. Corré en el SQL Editor:
@@ -94,7 +104,7 @@ Se necesitan:
    1. En **Authentication → Users → Add user**, cargá tu email.
    2. En el SQL Editor corré:
       ```sql
-      select pec_bootstrap_admin('tu@email.com', 'Tu Nombre', '+54 9 11 5555 0000');
+      select pec_bootstrap_admin('tu@email.com', 'Tu Nombre', '+595 981 555 000');
       ```
    Quedás como Director del PEC, integrante de la Mesa Directiva y administrador. El resto del padrón se carga desde la app: Equipos → Agregar persona.
 5. En **Project Settings → API** copiá la *Project URL*, la *anon key* y la *service_role key*. La service_role key **nunca** va en el código ni en `config.js`.
@@ -119,7 +129,7 @@ Se necesitan:
 | `TWILIO_WHATSAPP_FROM` + `ALERT_WHATSAPP=1` | Opcional. WhatsApp además del SMS (sandbox hasta que Meta apruebe el número). |
 | `TWILIO_VOICE_FROM` + `ALERT_VOICE=1` | Opcional. Llamada automática a quien no confirma. `VOICE_LANGUAGE` por defecto `es-MX`. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Notificaciones push. Generalas con `npx web-push generate-vapid-keys`; el subject es `mailto:` + un email del PEC. |
-| `DEFAULT_COUNTRY_CODE` | Ej.: `54`. Para teléfonos cargados sin `+`. Mejor cargar todos como `+54 9 11 …`. |
+| `DEFAULT_COUNTRY_CODE` | `595` (Paraguay) por defecto. Para teléfonos cargados sin `+`: `0981 555 120` se envía como `+595 981 555 120`. |
 | `ESCALATE_MINUTES` | Minutos antes del reenvío automático (5 por defecto). |
 | `ALERT_SMS_ONLY_ON_ESCALATION=1` | Opcional. Ahorra SMS: primero solo push, y SMS solo a quien no respondió. |
 | `REQUIRE_BIOMETRIC=0`, `LOCK_MINUTES` | Opcionales. Por defecto la huella es obligatoria y la app se bloquea tras 15 minutos sin uso. |
@@ -127,7 +137,7 @@ Se necesitan:
 3. Deploy.
 
 ### 3. Twilio
-1. Comprá un número con SMS (y voz, si vas a usar llamadas). Para Argentina, revisá en Twilio los requisitos de registro del remitente.
+1. Comprá un número con SMS (y voz, si vas a usar llamadas). Revisá en Twilio los requisitos para enviar SMS a Paraguay (remitente y registro) y, si querés que la gente responda por SMS, usá un número que reciba mensajes desde celulares paraguayos.
 2. En el número, en **Messaging → A message comes in**, poné el webhook `https://TU-SITIO/.netlify/functions/sms-inbound` (HTTP POST). Ese es el puente SMS → app.
 3. Para WhatsApp en sandbox, cada persona tiene que mandar primero el código `join …` al número del sandbox.
 
@@ -189,4 +199,4 @@ que cada responsable de área los ajuste a los protocolos reales del comité.
 - Revisar los checklists con cada área y cargar el padrón real.
 - Dominio propio y SMTP propio para los emails de acceso.
 - Aprobación de Meta para WhatsApp Business si se quiere WhatsApp fuera del sandbox.
-- Probar con un número real de Twilio, en Argentina, la entrega de SMS y el webhook de respuesta.
+- Probar con un número real de Twilio, en Paraguay (Tigo, Personal, Claro), la entrega de SMS y el webhook de respuesta.

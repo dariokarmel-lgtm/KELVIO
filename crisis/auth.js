@@ -40,7 +40,7 @@ window.PECAuth = (() => {
   /* ---------- pantalla de acceso ---------- */
   function show(html) {
     if (!gate) { gate = document.createElement('div'); gate.id = 'gate'; gate.className = 'gate'; gate.setAttribute('role', 'dialog'); gate.setAttribute('aria-modal', 'true'); document.body.append(gate); }
-    gate.innerHTML = `<div class="gate-in"><p class="gate-brand"><span class="mark">PEC</span> Plan de Emergencia Comunitario</p>${html}</div>`;
+    gate.innerHTML = `<div class="gate-in"><p class="gate-brand"><img class="logo" src="img/pec-logo.jpg" alt=""><span>PEC · Plan de Emergencia Comunitario<small>Comunidad Judía del Paraguay</small></span></p>${html}</div>`;
     gate.hidden = false; document.documentElement.classList.add('gated');
     const f = gate.querySelector('input,button.primary'); if (f) setTimeout(() => f.focus(), 30);
   }

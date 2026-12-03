@@ -1,7 +1,7 @@
 /* PEC · VOICE work: an operations tool for a volunteer emergency committee, sober and fast to read
    IDEA a situation room's wall board: one dominant readout, long thin strips per area, a triage queue
    PICTURE the live board itself (level + clock + area strips); on the public site, the flow diagram into and out of the Control Room
-   COLOUR white / steel #d5dbe0 panels, black ink, alarm red for P1 and crisis level, flag blue as support; night #16191c
+   COLOUR the PEC logo: navy #0b1d55 for every dark band, alarm red for P1 and crisis level, white / steel panels, black ink
    TYPE Inter Tight 600 display + Inter text
    LAYOUT laptop: readout 40% beside stacked strips; queue beside intake. phone: readout, strips, then lists */
 
@@ -20,7 +20,7 @@
   --bluebg:light-dark(#e3ebff,#18233f);
   --green:light-dark(#0c7a3c,#46c97f);
   --greenbg:light-dark(#e0f4e8,#11301f);
-  --night:#16191c;
+  --night:#0b1d55;
   --pad:max(5vw,16px,env(safe-area-inset-left,0px));
 }
 :root[data-theme=light]{color-scheme:light}
@@ -315,7 +315,7 @@ pre.sitrep{white-space:pre-wrap;font:14px/1.5 ui-monospace,Menlo,monospace;backg
 .gate h1{font-size:clamp(32px,8vw,44px);margin:0;color:#fff}
 .gate p{margin:0;color:#d5dbe0}
 .gate label{color:#d5dbe0}
-.gate input{background:#1f2428;color:#fff;border-color:#3a4148}
+.gate input{background:#14296b;color:#fff;border-color:#3a5299}
 .gate input.code{font:600 28px "Inter Tight",sans-serif;letter-spacing:.3em;text-align:center}
 .gate .btn.big{min-height:56px;font-size:17px;width:100%}
 .gate .btn.line{color:#fff;border-color:#5b646c}
@@ -323,7 +323,7 @@ pre.sitrep{white-space:pre-wrap;font:14px/1.5 ui-monospace,Menlo,monospace;backg
 .gate-msg:empty{display:none}
 .gate-msg{font-size:15px;color:#46c97f!important}
 .gate-msg.bad{color:#ff8a80!important}
-.gate-note{background:#2a2f34;border-radius:8px;padding:10px 12px}
+.gate-note{background:#16307a;border-radius:8px;padding:10px 12px}
 .gate-alarm{background:#b3150f;color:#fff!important;font-weight:600;border-radius:10px;padding:14px 16px}
 .gate-foot{color:#9ea8b1!important}
 .gate-foot a,.gate .lnk{color:#9fb4ff}
@@ -349,3 +349,17 @@ html.gated #app{visibility:hidden}
 details.adm{border-top:1px solid var(--line);padding-top:10px}
 details.adm summary{font-weight:600;cursor:pointer}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+
+/* ---------- Logo oficial (Comunidad Judía del Paraguay) ---------- */
+.logo{display:block;width:44px;height:44px;border-radius:10px;background:#fff;object-fit:contain;padding:2px;flex:none}
+.brand small{display:block;font:500 13px Inter,sans-serif;color:#c3cde9;letter-spacing:0}
+.sitebar .brand{line-height:1.15}
+.statusbar .logo{width:38px;height:38px;border-radius:8px}
+.hero-logo{display:block;width:clamp(120px,16vw,168px);height:auto;background:#fff;border-radius:50%;padding:10px;margin:0 0 18px;box-shadow:0 0 0 6px rgba(255,255,255,.08)}
+.hero-k{font:600 15px Inter,sans-serif;color:#c3cde9;margin:0 0 8px;letter-spacing:.01em}
+.foot-brand{display:flex;gap:14px;align-items:center}
+.foot-logo{width:64px;height:64px}
+.gate-brand{display:flex;align-items:center;gap:12px}
+.gate-brand small{display:block;font-weight:500;font-size:13px;color:#aab8de}
+.gate .logo{width:52px;height:52px}
+@media (max-width:520px){.sitebar .brand small{display:none}.statusbar .logo{display:none}}

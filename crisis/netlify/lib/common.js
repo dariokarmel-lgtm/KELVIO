@@ -40,8 +40,8 @@ function normalizePhone(phone) {
   const t = String(phone).trim(), plus = t.startsWith('+') ? '+' : '', d = t.replace(/[^\d]/g, '');
   if (!d) return null;
   if (plus) return '+' + d;
-  // Sin código de país: se usa DEFAULT_COUNTRY_CODE (por ejemplo 54 para Argentina).
-  const cc = (process.env.DEFAULT_COUNTRY_CODE || '').replace(/\D/g, '');
+  // Sin código de país: se usa DEFAULT_COUNTRY_CODE (595 = Paraguay, por defecto). 0981 555 120 → +595981555120
+  const cc = (process.env.DEFAULT_COUNTRY_CODE || '595').replace(/\D/g, '');
   return cc ? '+' + cc + d.replace(/^0/, '') : d;
 }
 const phoneTail = p => String(p || '').replace(/\D/g, '').slice(-8);   // para comparar números con o sin prefijos

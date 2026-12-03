@@ -1,63 +1,63 @@
 /* PEC (Plan de Emergencia Comunitario) — datos iniciales: áreas, responsabilidades, checklists y un simulacro de ejemplo.
    Todo lo que está acá es contenido de ejemplo: nombres y teléfonos son ficticios. */
 window.PEC_AREAS = [
-  { id: 'direccion', name: 'Dirección PEC', full: 'Dirección PEC · Mesa Directiva', lead: 'Daniel Szpilman', phone: '11 5555-0101',
+  { id: 'direccion', name: 'Dirección PEC', full: 'Dirección PEC · Mesa Directiva', lead: 'Daniel Szpilman', phone: '0981 555 101',
     mission: 'Conduce la respuesta, preside la Mesa Directiva y decide con la información validada por el Control Room.',
     resp: ['Declarar y cambiar el nivel de crisis', 'Convocar a la Mesa Directiva y activar el PEC', 'Tomar las decisiones estratégicas con la Mesa Directiva y registrar su fundamento', 'Aprobar todo comunicado oficial', 'Autorizar recursos y gastos extraordinarios'],
     check: {
       act: ['Confirmar el nivel de crisis con el Control Room', 'Convocar a la Mesa Directiva (presencial o virtual)', 'Designar vocero oficial único', 'Fijar hora de la primera reunión de situación'],
       resp: ['Reunión de la Mesa Directiva cada 60 minutos', 'Aprobar cada comunicado antes de publicarlo', 'Revisar la lista "Para decidir" en cada reunión', 'Mantener informada a la comisión directiva de la comunidad'],
       cierre: ['Declarar el fin de la crisis', 'Convocar reunión de lecciones aprendidas (dentro de 72 h)', 'Agradecer públicamente a equipos y voluntarios'] } },
-  { id: 'control', name: 'Control Room', full: 'Control Room / Sala de situación', lead: 'Sara Kohan', phone: '11 5555-0102',
+  { id: 'control', name: 'Control Room', full: 'Control Room / Sala de situación', lead: 'Sara Kohan', phone: '0981 555 102',
     mission: 'Recibe toda la información, la verifica, la prioriza y la distribuye. Es la única fuente de verdad del comité.',
     resp: ['Registrar toda entrada: llamadas, medios, redes, áreas, autoridades', 'Verificar antes de difundir', 'Asignar prioridad y área responsable', 'Emitir el parte de situación periódico', 'Mantener la bitácora completa'],
     check: {
       act: ['Abrir la sala (física o virtual) y la línea de crisis', 'Confirmar contacto con cada responsable de área', 'Iniciar la bitácora con hora de inicio', 'Activar monitoreo de medios y redes'],
       resp: ['Parte de situación cada 30 minutos', 'Revisar entradas P1 abiertas cada 10 minutos', 'Cruzar todo rumor con al menos dos fuentes', 'Mantener actualizado el estado de recursos'],
       cierre: ['Cerrar o derivar todas las entradas abiertas', 'Exportar la bitácora completa', 'Entregar resumen cronológico a la Mesa Directiva'] } },
-  { id: 'seguridad', name: 'Seguridad', full: 'Seguridad', lead: 'Ariel Benítez', phone: '11 5555-0103',
+  { id: 'seguridad', name: 'Seguridad', full: 'Seguridad', lead: 'Ariel Benítez', phone: '0981 555 103',
     mission: 'Protege a las personas y las instalaciones y coordina en el lugar con las fuerzas de seguridad.',
     resp: ['Evaluar la amenaza en el lugar', 'Controlar accesos y perímetro', 'Coordinar evacuación o refugio', 'Trabajar con el oficial policial a cargo', 'Alertar y proteger a las demás instituciones de la red'],
     check: {
       act: ['Evaluar la amenaza y reportar al Control Room', 'Decidir evacuación o permanencia junto al Director del PEC', 'Asegurar el perímetro y controlar accesos', 'Alertar a las demás instituciones de la red'],
       resp: ['Reporte al Control Room cada 15 minutos', 'Registrar quién entra y sale del perímetro', 'Coordinar con el oficial a cargo en el lugar', 'Revisar vehículos y objetos sospechosos'],
       cierre: ['Confirmar instalaciones aseguradas', 'Entregar informe de seguridad', 'Ajustar el nivel de alerta de la red'] } },
-  { id: 'medicos', name: 'Médicos', full: 'Médicos / Salud', lead: 'Dra. Miriam Lew', phone: '11 5555-0104',
+  { id: 'medicos', name: 'Médicos', full: 'Médicos / Salud', lead: 'Dra. Miriam Lew', phone: '0981 555 104',
     mission: 'Atiende a heridos y afectados, coordina con el sistema de emergencias y registra cada derivación.',
-    resp: ['Triage y primera atención', 'Coordinación con ambulancias y SAME', 'Registro de atendidos y hospitales de derivación', 'Personas con medicación o enfermedades crónicas', 'Botiquines y desfibriladores (DEA)'],
+    resp: ['Triage y primera atención', 'Coordinación con ambulancias y el SEME (141)', 'Registro de atendidos y hospitales de derivación', 'Personas con medicación o enfermedades crónicas', 'Botiquines y desfibriladores (DEA)'],
     check: {
       act: ['Montar puesto de atención y triage', 'Confirmar DEA y botiquín disponibles', 'Contactar al servicio de emergencias', 'Listar hospitales de derivación'],
       resp: ['Registrar cada atención: nombre, estado, derivación', 'Informar al Control Room sin datos personales públicos', 'Derivar a Psicólogos los casos de shock', 'Reponer insumos'],
       cierre: ['Seguimiento de las personas derivadas', 'Informe médico final para la Mesa Directiva', 'Revisar y reponer equipamiento'] } },
-  { id: 'psicologos', name: 'Psicólogos', full: 'Psicólogos / Contención', lead: 'Lic. Tamara Roitman', phone: '11 5555-0105',
+  { id: 'psicologos', name: 'Psicólogos', full: 'Psicólogos / Contención', lead: 'Lic. Tamara Roitman', phone: '0981 555 105',
     mission: 'Brinda primeros auxilios psicológicos a afectados, familias y a los propios equipos.',
     resp: ['Primera ayuda psicológica', 'Espacio de contención para familias', 'Acompañar notificaciones difíciles', 'Cuidar al equipo de crisis', 'Seguimiento posterior'],
     check: {
       act: ['Habilitar espacio de contención lejos de la prensa', 'Asignar un psicólogo por grupo: alumnos, familias, personal', 'Coordinar con Médicos los casos de shock'],
       resp: ['Registrar personas atendidas y necesidades', 'Acompañar a las familias en el punto de reunión', 'Rotar equipos cada 3 horas', 'Detectar personas en riesgo para seguimiento'],
       cierre: ['Plan de seguimiento a 48 h y a 1 semana', 'Descompresión para el equipo de crisis', 'Material de orientación para familias'] } },
-  { id: 'logistica', name: 'Logística', full: 'Logística', lead: 'Marcos Finkel', phone: '11 5555-0106',
+  { id: 'logistica', name: 'Logística', full: 'Logística', lead: 'Marcos Finkel', phone: '0981 555 106',
     mission: 'Provee lugares, transporte, insumos, comida y comunicaciones a todas las áreas.',
     resp: ['Punto de reunión y espacios alternativos', 'Transporte', 'Agua, alimentos e insumos', 'Radios, cargadores y conectividad', 'Turnos de voluntarios operativos'],
     check: {
       act: ['Habilitar punto de reunión alternativo', 'Disponer transporte para traslados', 'Entregar radios y cargadores a responsables', 'Abastecer agua y comida para afectados'],
       resp: ['Inventario de todo lo entregado', 'Atender pedidos de las áreas vía Control Room', 'Organizar turnos de voluntarios', 'Prever recursos para las próximas 6 horas'],
       cierre: ['Recuperar equipos prestados', 'Rendición de gastos', 'Reponer el stock de emergencia'] } },
-  { id: 'comunicacion', name: 'Comunicación', full: 'Comunicación y Prensa', lead: 'Ruth Goldberg', phone: '11 5555-0107',
+  { id: 'comunicacion', name: 'Comunicación', full: 'Comunicación y Prensa', lead: 'Ruth Goldberg', phone: '0981 555 107',
     mission: 'Una sola voz hacia afuera: comunicados, medios y redes, siempre con información verificada.',
     resp: ['Redactar comunicados', 'Atender a periodistas', 'Monitorear y responder en redes', 'Desmentir rumores', 'Mensajes a la comunidad y a las familias'],
     check: {
       act: ['Mensaje inicial de calma, sin datos no confirmados', 'Definir punto de prensa lejos de las familias', 'Coordinar monitoreo de redes con el Control Room'],
       resp: ['Nada sale sin verificación del Control Room y aprobación del Director del PEC', 'Atender medios solo con el vocero designado', 'Actualizaciones a hora fija', 'Registrar toda consulta de medios en el Control Room'],
       cierre: ['Comunicado de cierre', 'Agradecimientos públicos', 'Archivar todo lo publicado'] } },
-  { id: 'enlace', name: 'Enlace', full: 'Enlace con autoridades', lead: 'Jonathan Waisman', phone: '11 5555-0108',
+  { id: 'enlace', name: 'Enlace', full: 'Enlace con autoridades', lead: 'Jonathan Waisman', phone: '0981 555 108',
     mission: 'Canal único con policía, bomberos, fiscalía, gobierno y las instituciones centrales de la comunidad.',
     resp: ['Contacto con fuerzas de seguridad y fiscalía', 'Contacto con gobierno local y nacional', 'Instituciones centrales de la comunidad y embajada', 'Pedidos de custodia, permisos y trámites'],
     check: {
       act: ['Contactar al oficial a cargo y registrar nombre y teléfono', 'Informar a las instituciones centrales de la comunidad', 'Acordar horarios de actualización con las autoridades'],
       resp: ['Pasar cada novedad oficial al Control Room', 'Pedir confirmación oficial de datos sensibles', 'Gestionar pedidos de custodia adicional'],
       cierre: ['Registrar compromisos asumidos por las autoridades', 'Nota de agradecimiento'] } },
-  { id: 'rabinato', name: 'Rabinato', full: 'Rabinato y asuntos religiosos', lead: 'Rab. Eliahu Mizrahi', phone: '11 5555-0109',
+  { id: 'rabinato', name: 'Rabinato', full: 'Rabinato y asuntos religiosos', lead: 'Rab. Eliahu Mizrahi', phone: '0981 555 109',
     mission: 'Guía halájica, acompañamiento espiritual y coordinación con la Jevrá Kadishá si fuera necesario.',
     resp: ['Consultas halájicas: Shabat, festividades, pikúaj néfesh', 'Acompañamiento espiritual', 'Coordinación con la Jevrá Kadishá', 'Tefilot y actos comunitarios'],
     check: {
@@ -91,7 +91,7 @@ window.PEC_SEED = function () {
     it(31, 'Redes sociales', 2, 'curso', 'falso', 'Publicación en redes afirma que hay heridos en la escuela',
       'Cuenta anónima, 1.200 compartidos. Médicos confirma que no hay ningún herido.', 'Monitoreo de redes', ['comunicacion'],
       { notes: [{ id: id(), ts: m(24), by: 'Dra. Miriam Lew · Médicos', text: 'Sin heridos. Solo dos alumnas con crisis de ansiedad.' }, { id: id(), ts: m(22), by: 'Sara Kohan · Control Room', text: 'Marcado como falso. Comunicación prepara desmentida.' }] }),
-    it(26, 'Medios', 3, 'nuevo', 'sin', 'Periodista de radio pide declaración en vivo', 'Pide salir al aire a las 10:30. Dejó teléfono.', 'Radio local', ['comunicacion'], { contact: '11 5555-0177' }),
+    it(26, 'Medios', 3, 'nuevo', 'sin', 'Periodista de radio pide declaración en vivo', 'Pide salir al aire a las 10:30. Dejó teléfono.', 'Radio local', ['comunicacion'], { contact: '0981 555 177' }),
     it(19, 'Comunidad (web)', 2, 'nuevo', 'sin', 'Padres se concentran en la puerta principal pidiendo información',
       'Unas 60 personas. Algunos intentan entrar al perímetro.', 'Formulario web: Gabriela S.', [], { location: 'Puerta principal' }),
     it(15, 'Autoridades', 2, 'asignado', 'ok', 'Brigada de explosivos llega en 20 minutos y pide el plano del edificio',
@@ -134,7 +134,7 @@ window.PEC_SEED = function () {
     ['Jonathan Waisman', 'enlace', 'campo', 'sitio', 'Junto al oficial a cargo'],
     ['Rab. Eliahu Mizrahi', 'rabinato', 'campo', 'camino'], ['Rab. Shmuel Levy', 'rabinato', 'sala', 'fuera']
   ];
-  const members = P.map((p, i) => ({ id: 'u' + (i + 1), name: p[0], area: p[1], team: p[2], st: p[3], stAt: m(30 - i), loc: p[4] || '', phone: '11 5555-0' + (120 + i), role: p[5] || '', mesa: !!p[6], admin: i === 0 }));
+  const members = P.map((p, i) => ({ id: 'u' + (i + 1), name: p[0], area: p[1], team: p[2], st: p[3], stAt: m(30 - i), loc: p[4] || '', phone: '0981 555 ' + (120 + i), role: p[5] || '', mesa: !!p[6], admin: i === 0 }));
   const U = n => members.find(x => x.name === n).id;
   const msg = (min, ch, who, text, extra) => Object.assign({ id: id(), ch, ts: m(min), from: U(who), text, urgent: false, kind: 'msg', item: '' }, extra || {});
   const messages = [

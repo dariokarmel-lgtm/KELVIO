@@ -28,7 +28,7 @@
 </head>
 <body>
 <main>
-  <p class="k"><span class="mark">PEC</span><span id="kind">Alerta</span></p>
+  <p class="k"><img src="img/pec-logo.jpg" alt="PEC" style="width:44px;height:44px;border-radius:8px;background:#fff;vertical-align:middle;margin-right:10px"><span id="kind">Alerta</span></p>
   <h1 id="title">Cargando la alerta…</h1>
   <p class="t" id="text"></p>
   <p class="m" id="meta"></p>
@@ -53,7 +53,7 @@
     if (!ok) { $('title').textContent = 'No se pudo abrir la alerta'; show('err', d.error || 'Probá de nuevo en unos minutos.'); return; }
     $('kind').textContent = 'Alerta ' + d.typeName.toLowerCase();
     $('title').textContent = d.title; $('text').textContent = d.text || '';
-    $('meta').textContent = `Para ${d.name} · enviada a las ${new Date(d.ts).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}`;
+    $('meta').textContent = `Para ${d.name} · enviada a las ${new Date(d.ts).toLocaleTimeString('es-PY', { hour: '2-digit', minute: '2-digit' })}`;
     $('btns').hidden = false;
     if (d.current) { mark(d.current.st); show('ok', 'Ya respondiste: ' + LBL[d.current.st] + '. Podés cambiar tu respuesta.'); }
   }).catch(() => { $('title').textContent = 'Sin conexión'; show('err', 'No hay señal de datos. Respondé el SMS con 1 Recibido, 2 En camino, 3 En posición o 4 No disponible.'); });
