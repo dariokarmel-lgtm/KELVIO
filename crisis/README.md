@@ -85,6 +85,15 @@ Se necesitan:
 SUPABASE_ACCESS_TOKEN=sbp_…  NETLIFY_AUTH_TOKEN=nfp_…  ADMIN_EMAIL=director@…  ADMIN_NAME="Nombre"  ADMIN_PHONE="+595 981 …" \
   node tools/setup-cloud.js
 ```
+En **Windows** (PowerShell, dentro de la carpeta del proyecto):
+```powershell
+npm install
+$env:SUPABASE_ACCESS_TOKEN="sbp_…"; $env:NETLIFY_AUTH_TOKEN="nfp_…"
+$env:ADMIN_EMAIL="director@…"; $env:ADMIN_NAME="Nombre"; $env:ADMIN_PHONE="+595 981 …"
+node tools/setup-cloud.js
+```
+Hace falta Node.js 18 o más nuevo (nodejs.org). Las variables duran solo mientras esté abierta esa ventana de PowerShell.
+
 Al terminar muestra el **código de activación del primer administrador** (formato `XXXX-XXXX`): anotalo, se pide una sola vez para registrar tu huella y no queda guardado en ningún archivo.
 Las claves generadas quedan en `.pec-setup.json`, que no se sube al repositorio. Twilio (SMS) se agrega después con las variables `TWILIO_*` y `ONLY=env,deploy`.
 
