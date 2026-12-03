@@ -1,4 +1,4 @@
-/* VOICE work: an operations tool for a volunteer crisis committee, sober and fast to read
+/* PEC · VOICE work: an operations tool for a volunteer emergency committee, sober and fast to read
    IDEA a situation room's wall board: one dominant readout, long thin strips per area, a triage queue
    PICTURE the live board itself (level + clock + area strips); on the public site, the flow diagram into and out of the Control Room
    COLOUR white / steel #d5dbe0 panels, black ink, alarm red for P1 and crisis level, flag blue as support; night #16191c
@@ -27,6 +27,7 @@
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
+[hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.08;margin:0 0 .5em}
 h1{font-size:clamp(34px,5vw,52px)}
@@ -231,3 +232,76 @@ pre.sitrep{white-space:pre-wrap;font:14px/1.5 ui-monospace,Menlo,monospace;backg
 .tabs a{flex:none}
 .chip,.sla{flex:none}
 @media (max-width:520px){.statusbar{gap:8px 14px}.statusbar .mark{display:none}.statusbar .title{flex-basis:100%}.statusbar .clock{font-size:20px;margin-right:auto}.wa{display:none}}
+
+/* ---- PEC: alertas, mensajes, equipos ---- */
+.sitebar .brand{font-size:17px}
+@media (max-width:520px){.sitebar .brand{font-size:0}.sitebar .brand .mark{font-size:16px}}
+.alarm{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#b3150f;color:#fff;padding:calc(20px + env(safe-area-inset-top,0px)) max(5vw,16px) calc(20px + env(safe-area-inset-bottom,0px));overflow:auto}
+.alarm.t-activacion{background:#8f0d08}
+.alarm.t-info{background:#16191c}
+.alarm-in{max-width:640px;width:100%}
+.alarm-k{font-weight:600;opacity:.9;margin-bottom:12px}
+.alarm h1{font-size:clamp(32px,6vw,52px);margin-bottom:14px}
+.alarm-t{font-size:19px;line-height:1.45}
+.alarm-f{font-size:14px;opacity:.85}
+.alarm-b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:22px 0 14px}
+.alarm-b button{min-height:64px;border-radius:12px;border:0;background:#fff;color:#8f0d08;font:700 19px "Inter Tight",Inter,sans-serif;cursor:pointer}
+.alarm-b button.nd{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.7)}
+.alarm-b button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (prefers-reduced-motion:no-preference){.alarm:not([hidden]) .alarm-k{animation:pulse 1.2s ease-in-out infinite}}
+.btn.sos{background:var(--red);border-color:var(--red);color:#fff;min-height:56px;font-size:17px;padding:0 24px}
+.stgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stb{min-height:52px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer;padding:4px 8px}
+.stb.on{border-width:2px;border-color:currentColor}
+.ms-disponible{--c:var(--blue);--cb:var(--bluebg)}
+.ms-camino{--c:var(--amber);--cb:var(--amberbg)}
+.ms-sitio{--c:var(--green);--cb:var(--greenbg)}
+.ms-ocupado{--c:var(--ink);--cb:var(--steel)}
+.ms-apoyo{--c:var(--red);--cb:var(--redbg)}
+.ms-fuera{--c:var(--mute);--cb:var(--surf)}
+.chip[class*=ms-],.stb.on{color:var(--c);background:var(--cb)}
+.stb.on.ms-apoyo,.chip.ms-apoyo{background:var(--red);color:#fff}
+.tm{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:4px;vertical-align:1px}
+.tm-sala{background:var(--steel);color:var(--ink)}
+.tm-campo{background:var(--green);color:#fff}
+.chip.al-activacion{background:var(--red);color:#fff}
+.chip.al-urgente{background:var(--amberbg);color:var(--amber)}
+.chip.al-info{background:var(--steel)}
+.ackbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--steel)}
+.ackbar i,.acklegend i{display:block;height:100%}
+.k-sitio{background:var(--green)}.k-camino{background:var(--amber)}.k-recibido{background:var(--blue)}.k-nodisp{background:var(--mute)}.k-falta{background:var(--red)}
+.acklegend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:13px}
+.acklegend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.acklegend i{width:10px;height:10px;border-radius:2px}
+.alcard{border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:10px}
+.ackrow{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line)}
+.ackrow .late{color:var(--red);font-weight:600}
+.chans{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px;scrollbar-width:thin}
+.chans .chipbtn{flex:none;white-space:nowrap}
+.chans .chipbtn.mine:not(.on){border-color:var(--ink)}
+.chans .cnt,.chipbtn .cnt{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:10px;background:var(--red);color:#fff;font-size:12px}
+.chat{display:flex;flex-direction:column;gap:8px;max-height:min(62vh,640px);overflow-y:auto;padding:4px 2px 10px}
+.msg{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);max-width:min(680px,100%);margin-bottom:6px}
+.chat .msg{margin-bottom:0}
+.msg.mine{align-self:flex-end;background:var(--surf)}
+.msg.urg{border-color:var(--red);box-shadow:inset 3px 0 0 var(--red)}
+.mh{font-size:14px;line-height:1.5}
+.mt{margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ma{margin-top:6px}
+.lnk{border:0;background:none;padding:0;color:var(--blue);font:600 13px Inter,sans-serif;cursor:pointer;text-decoration:underline}
+.composer{display:flex;gap:8px;align-items:center;position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);flex-wrap:wrap}
+.composer input[type=text],.composer #msg-text{flex:1 1 200px}
+.urgck{display:flex;align-items:center;gap:6px;font-weight:500;white-space:nowrap}
+.urgck input{width:auto}
+.member{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:10px 12px;margin-bottom:6px;font:inherit;cursor:pointer}
+.member:hover{border-color:var(--ink)}
+.member.sos{border-color:var(--red);background:var(--redbg)}
+.member .mn{display:flex;flex-direction:column}
+.member .r{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.tally{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:20px}
+.tally div{border-radius:10px;padding:10px 12px;background:var(--cb);color:var(--c)}
+.tally b{display:block;font:600 30px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.tally span{font-size:13px;font-weight:600}
+.readout .figs{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:900px){.tally{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:520px){.stgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.alarm-b{grid-template-columns:minmax(0,1fr)}.member{grid-template-columns:minmax(0,1fr)}.member .r{flex-direction:row;flex-wrap:wrap;align-items:center}}

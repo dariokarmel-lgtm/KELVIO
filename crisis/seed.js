@@ -1,6 +1,6 @@
-/* MATZAV — datos iniciales: áreas, responsabilidades, checklists y un simulacro de ejemplo.
+/* PEC (Plan de Emergencia Comunitario) — datos iniciales: áreas, responsabilidades, checklists y un simulacro de ejemplo.
    Todo lo que está acá es contenido de ejemplo: nombres y teléfonos son ficticios. */
-window.MATZAV_AREAS = [
+window.PEC_AREAS = [
   { id: 'presidencia', name: 'Presidencia', full: 'Presidencia / Coordinación general', lead: 'Daniel Szpilman', phone: '11 5555-0101',
     mission: 'Conduce la respuesta, decide con la información validada por el Control Room y es la última palabra del comité.',
     resp: ['Declarar y cambiar el nivel de crisis', 'Convocar al comité de crisis', 'Tomar las decisiones estratégicas y registrar su fundamento', 'Aprobar todo comunicado oficial', 'Autorizar recursos y gastos extraordinarios'],
@@ -66,11 +66,11 @@ window.MATZAV_AREAS = [
       cierre: ['Acto o tefilá comunitaria', 'Seguimiento espiritual de las familias afectadas'] } }
 ];
 
-window.MATZAV_SEED = function () {
+window.PEC_SEED = function () {
   const now = Date.now(), m = n => now - n * 60000;
   let k = 0; const id = () => 's' + (++k);
   const doneAct = { presidencia: 4, control: 4, seguridad: 4, medicos: 3, psicologos: 2, logistica: 3, comunicacion: 2, enlace: 2, rabinato: 1 };
-  const areas = window.MATZAV_AREAS.map(a => {
+  const areas = window.PEC_AREAS.map(a => {
     const list = [];
     ['act', 'resp', 'cierre'].forEach(ph => a.check[ph].forEach((t, i) => {
       const done = ph === 'act' ? i < (doneAct[a.id] || 0) : (ph === 'resp' && i === 0 && ['control', 'seguridad'].includes(a.id));
@@ -85,7 +85,7 @@ window.MATZAV_SEED = function () {
     it(52, 'Llamada externa', 1, 'asignado', 'ok', 'Llamada anónima con amenaza de bomba en la escuela',
       'Recibida en secretaría a las 9:05. Voz masculina, unos 20 segundos. Dijo "antes del mediodía". Número oculto.', 'Secretaría escolar, Laura M.', ['seguridad', 'enlace'],
       { location: 'Escuela Comunitaria Sur', notes: [{ ts: m(50), by: 'Sara Kohan · Control Room', text: 'Confirmado con la directora: la llamada ocurrió. Se activa protocolo.' }] }),
-    it(45, 'Responsable de área', 1, 'curso', 'ok', 'Evacuación completa: 312 alumnos y 41 adultos en la plaza',
+    it(45, 'Equipo en campo', 1, 'curso', 'ok', 'Evacuación completa: 312 alumnos y 41 adultos en la plaza',
       'Evacuación terminada 9:21. Conteo por grado coincide con la asistencia del día. Falta confirmar 2 docentes que estaban de licencia.', 'Ariel Benítez · Seguridad', ['seguridad', 'logistica', 'psicologos'],
       { location: 'Plaza frente a la escuela' }),
     it(31, 'Redes sociales', 2, 'curso', 'falso', 'Publicación en redes afirma que hay heridos en la escuela',
@@ -96,11 +96,11 @@ window.MATZAV_SEED = function () {
       'Unas 60 personas. Algunos intentan entrar al perímetro.', 'Formulario web: Gabriela S.', [], { location: 'Puerta principal' }),
     it(15, 'Autoridades', 2, 'asignado', 'ok', 'Brigada de explosivos llega en 20 minutos y pide el plano del edificio',
       'El oficial a cargo pide plano con salas, sótano y tableros eléctricos.', 'Comisario Herrera vía Enlace', ['enlace', 'logistica']),
-    it(11, 'Responsable de área', 3, 'curso', 'ok', 'Dos alumnas con crisis de ansiedad atendidas en el puesto médico',
+    it(11, 'Equipo en campo', 3, 'curso', 'ok', 'Dos alumnas con crisis de ansiedad atendidas en el puesto médico',
       'Estables. Se avisó a sus familias. Pasan con Psicólogos.', 'Dra. Miriam Lew · Médicos', ['medicos', 'psicologos']),
     it(6, 'Llamada externa', 2, 'verificando', 'sin', 'Otra institución de la red reporta una llamada similar',
       'Club comunitario del barrio norte dice haber recibido una amenaza parecida hace 10 minutos.', 'Guardia del club', ['seguridad'], { decide: true }),
-    it(4, 'Responsable de área', 4, 'resuelto', 'ok', 'Llegaron agua y dos micros a la plaza', 'Disponibles para traslado si se decide.', 'Marcos Finkel · Logística', ['logistica']),
+    it(4, 'Equipo en campo', 4, 'resuelto', 'ok', 'Llegaron agua y dos micros a la plaza', 'Disponibles para traslado si se decide.', 'Marcos Finkel · Logística', ['logistica']),
     it(2, 'Medios', 3, 'nuevo', 'sin', 'Canal de TV pregunta si la escuela abre mañana', 'Quieren respuesta antes del noticiero de las 13.', 'Producción de noticiero', ['presidencia'], { decide: true })
   ];
   const tasks = [
@@ -122,6 +122,49 @@ window.MATZAV_SEED = function () {
     { ts: m(29), who: 'Daniel Szpilman · Presidencia', text: 'Decisión: Vocero único: Ruth Goldberg' },
     { ts: m(22), who: 'Sara Kohan · Control Room', text: 'Verificación → Falso / rumor: Publicación en redes afirma que hay heridos' }
   ];
-  return { v: 1, crisis: { active: true, title: 'Simulacro · Amenaza en Escuela Comunitaria Sur', level: 3, phase: 'resp', start: m(53) },
+  const P = [
+    ['Daniel Szpilman', 'presidencia', 'sala', 'sitio'], ['Paula Rubinstein', 'presidencia', 'sala', 'sitio'],
+    ['Sara Kohan', 'control', 'sala', 'sitio'], ['Nicolás Feld', 'control', 'sala', 'sitio'], ['Débora Lerner', 'control', 'sala', 'ocupado'],
+    ['Ariel Benítez', 'seguridad', 'campo', 'sitio', 'Perímetro, puerta principal'], ['Gustavo Brener', 'seguridad', 'campo', 'ocupado', 'Calle lateral'], ['Iván Kaplan', 'seguridad', 'campo', 'camino'],
+    ['Dra. Miriam Lew', 'medicos', 'campo', 'ocupado', 'Puesto médico en la plaza'], ['Dr. Pablo Grinberg', 'medicos', 'campo', 'sitio', 'Puesto médico en la plaza'],
+    ['Lic. Tamara Roitman', 'psicologos', 'campo', 'ocupado', 'Plaza, grupos de contención'], ['Lic. Ezequiel Sterin', 'psicologos', 'campo', 'camino'], ['Lic. Ana Berman', 'psicologos', 'sala', 'disponible'],
+    ['Marcos Finkel', 'logistica', 'campo', 'sitio', 'Plaza, esquina noreste'], ['Lucas Zylberman', 'logistica', 'campo', 'disponible', 'Sede central'],
+    ['Ruth Goldberg', 'comunicacion', 'sala', 'ocupado'], ['Matías Kremer', 'comunicacion', 'sala', 'sitio'],
+    ['Jonathan Waisman', 'enlace', 'campo', 'sitio', 'Junto al oficial a cargo'],
+    ['Rab. Eliahu Mizrahi', 'rabinato', 'campo', 'camino'], ['Rab. Shmuel Levy', 'rabinato', 'sala', 'fuera']
+  ];
+  const members = P.map((p, i) => ({ id: 'u' + (i + 1), name: p[0], area: p[1], team: p[2], st: p[3], stAt: m(30 - i), loc: p[4] || '', phone: '11 5555-0' + (120 + i) }));
+  const U = n => members.find(x => x.name === n).id;
+  const msg = (min, ch, who, text, extra) => Object.assign({ id: id(), ch, ts: m(min), from: U(who), text, urgent: false, kind: 'msg', item: '' }, extra || {});
+  const messages = [
+    msg(53, 'general', 'Sara Kohan', 'Se activa el PEC. Sala de crisis abierta en la sede central. Confirmen la alerta desde la app.'),
+    msg(44, 'campo', 'Ariel Benítez', 'Perímetro de 100 m armado. Nadie entra sin pasar por la puerta principal.', { item: items[1].id }),
+    msg(38, 'campo', 'Marcos Finkel', 'Punto de reunión: plaza, esquina noreste. Agua en camino.'),
+    msg(35, 'sala', 'Daniel Szpilman', 'Reunión de situación a las 9:30 en la sala.'),
+    msg(27, 'campo', 'Lic. Tamara Roitman', 'Tres grupos de contención armados en la plaza. Necesitamos dos psicólogos más.'),
+    msg(25, 'a-psicologos', 'Lic. Ana Berman', 'Ezequiel sale para la plaza. Yo me quedo en la sala para las llamadas de familias.'),
+    msg(12, 'campo', 'Dra. Miriam Lew', 'Dos alumnas con ansiedad, estables. Pasan con Psicólogos.', { kind: 'report', item: items[6].id }),
+    msg(8, 'a-seguridad', 'Gustavo Brener', 'Revisamos los autos estacionados sobre la cuadra. Nada sospechoso.'),
+    msg(5, 'campo', 'Jonathan Waisman', 'Llegó la brigada. Piden que nadie use radios ni celulares a menos de 50 m del edificio.', { urgent: true }),
+    msg(4, 'a-comunicacion', 'Ruth Goldberg', 'Borrador del mensaje a padres listo para aprobar.'),
+    msg(3, 'sala', 'Sara Kohan', 'Parte de situación de las 9:20 disponible en Control Room.'),
+    msg(1, 'campo', 'Iván Kaplan', 'Llegando en 5 minutos por la calle lateral.')
+  ];
+  const ack = (who, st, min) => [U(who), { st, ts: m(min) }];
+  const alerts = [
+    { id: id(), ts: m(53), from: U('Sara Kohan'), type: 'activacion', target: 'todos', needAck: true, renotify: 0,
+      title: 'Activación PEC: amenaza en Escuela Comunitaria Sur', text: 'Sala de crisis en la sede central. Equipos de Seguridad, Médicos, Psicólogos, Logística y Enlace: a la plaza frente a la escuela.',
+      acks: Object.fromEntries([ack('Sara Kohan', 'recibido', 53), ack('Daniel Szpilman', 'sitio', 51), ack('Paula Rubinstein', 'camino', 50), ack('Nicolás Feld', 'sitio', 50),
+        ack('Débora Lerner', 'camino', 49), ack('Ariel Benítez', 'sitio', 52), ack('Gustavo Brener', 'camino', 51), ack('Iván Kaplan', 'camino', 20), ack('Dra. Miriam Lew', 'camino', 50),
+        ack('Dr. Pablo Grinberg', 'camino', 47), ack('Lic. Tamara Roitman', 'camino', 49), ack('Lic. Ana Berman', 'recibido', 40), ack('Marcos Finkel', 'camino', 50),
+        ack('Ruth Goldberg', 'camino', 51), ack('Jonathan Waisman', 'camino', 50), ack('Rab. Shmuel Levy', 'nodisp', 45)]) },
+    { id: id(), ts: m(6), from: U('Nicolás Feld'), type: 'urgente', target: 'seguridad', needAck: true, renotify: 0,
+      title: 'Posible segunda amenaza en el club del barrio norte', text: 'Sin confirmar. Seguridad: un equipo disponible para el club. Respondan en camino o no disponible.',
+      acks: Object.fromEntries([ack('Ariel Benítez', 'recibido', 5)]) }
+  ];
+  log.push({ ts: m(53), who: 'Sara Kohan · Control Room', text: 'Alerta de activación enviada a todo el PEC (20 personas)' });
+  log.push({ ts: m(6), who: 'Nicolás Feld · Control Room', text: 'Alerta urgente enviada a Seguridad: posible segunda amenaza en el club del barrio norte' });
+  log.sort((a, b) => a.ts - b.ts);
+  return { v: 2, members, messages, alerts, crisis: { active: true, title: 'Simulacro · Amenaza en Escuela Comunitaria Sur', level: 3, phase: 'resp', start: m(53) },
     areas, items, tasks, decisions, log, updatedAt: now };
 };

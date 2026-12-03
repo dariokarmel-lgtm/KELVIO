@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
-<title>MATZAV Sala de Crisis</title>
+<title>PEC Plan de Emergencia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
@@ -14,22 +14,22 @@
 <!-- ============ SITIO PÚBLICO ============ -->
 <div id="site">
   <header class="sitebar band">
-    <a class="brand" href="#inicio"><span class="mark">מצב</span> MATZAV</a>
+    <a class="brand" href="#inicio"><span class="mark">PEC</span> Plan de Emergencia Comunitario</a>
     <nav class="sitenav">
       <a href="#como">Cómo trabajamos</a>
       <a href="#equipo">Áreas</a>
       <a href="#reportar">Reportar</a>
-      <a class="btn small" href="#tablero">Ingresar al sistema</a>
+      <a class="btn small" href="#entrar">Ingresar al sistema</a>
     </nav>
   </header>
 
   <section class="hero band">
     <div class="hero-text">
-      <h1>Comité de Crisis Comunitario</h1>
-      <p class="lead">Coordinamos la respuesta de la comunidad ante emergencias. Seguridad, salud, contención y comunicación trabajan desde una sola sala de situación, con información verificada.</p>
+      <h1>Plan de Emergencia Comunitario</h1>
+      <p class="lead">El PEC coordina la respuesta de la comunidad ante emergencias. Una sala de crisis y equipos en el lugar trabajan conectados: seguridad, salud, contención y comunicación, con información verificada.</p>
       <div class="hero-cta">
         <a class="btn red" href="#reportar">Reportar información</a>
-        <a class="btn ghost" href="#tablero">Soy parte del equipo</a>
+        <a class="btn ghost" href="#entrar">Soy parte del PEC</a>
       </div>
       <p class="hero-911"><strong>¿Hay riesgo de vida ahora?</strong> Llamá primero al <strong class="nowrap">911</strong> (policía) o al <strong class="nowrap">107</strong> (emergencias médicas).</p>
     </div>
@@ -43,10 +43,15 @@
       <div class="step"><span class="num">2</span><h3>Verificamos y priorizamos</h3><p>Cada dato se confirma con dos fuentes antes de difundirse, y recibe una prioridad de P1 (vidas en riesgo) a P4 (informativo).</p></div>
       <div class="step"><span class="num">3</span><h3>Distribuimos para decidir</h3><p>Cada área recibe lo que le toca. Presidencia decide con el cuadro completo, y cada decisión queda registrada.</p></div>
     </div>
+    <div class="steps" style="margin-top:28px">
+      <div class="step"><span class="num">!</span><h3>Alertamos</h3><p>Cuando se activa el PEC, cada miembro recibe la alerta en su teléfono y confirma si está en camino o no disponible. La sala sabe en minutos con quién cuenta.</p></div>
+      <div class="step"><span class="num">⇄</span><h3>Sala y campo conectados</h3><p>Los equipos en el lugar informan su estado y mandan reportes; la sala de crisis los recibe, los verifica y les devuelve instrucciones por el mismo canal.</p></div>
+      <div class="step"><span class="num">✓</span><h3>Cada uno sabe qué hacer</h3><p>Cada área tiene su checklist por fase: activación, respuesta y cierre. Nada depende de la memoria en el peor momento.</p></div>
+    </div>
   </section>
 
   <section class="band tint" id="equipo">
-    <h2>Las áreas del comité</h2>
+    <h2>Las áreas del PEC</h2>
     <div class="area-grid" id="siteAreas"></div>
   </section>
 
@@ -83,8 +88,8 @@
   </section>
 
   <footer class="band footer">
-    <div><span class="brand"><span class="mark">מצב</span> MATZAV</span><p>Comité de Crisis Comunitario. Teléfonos y nombres de este sitio son de ejemplo.</p></div>
-    <div><a href="#tablero" class="btn small">Ingresar al sistema</a></div>
+    <div><span class="brand"><span class="mark">PEC</span> Plan de Emergencia Comunitario</span><p>Teléfonos y nombres de este sitio son de ejemplo.</p></div>
+    <div><a href="#entrar" class="btn small">Ingresar al sistema</a></div>
   </footer>
 </div>
 
@@ -92,7 +97,11 @@
 <div id="app" hidden>
   <header class="statusbar" id="statusbar"></header>
   <nav class="tabs" id="tabs">
+    <a href="#puesto" data-tab="puesto">Mi puesto</a>
     <a href="#tablero" data-tab="tablero">Tablero</a>
+    <a href="#alertas" data-tab="alertas">Alertas</a>
+    <a href="#mensajes" data-tab="mensajes">Mensajes</a>
+    <a href="#equipos" data-tab="equipos">Equipos</a>
     <a href="#control" data-tab="control">Control Room</a>
     <a href="#areas" data-tab="areas">Áreas</a>
     <a href="#decisiones" data-tab="decisiones">Decisiones</a>
@@ -102,6 +111,7 @@
   <main id="view" class="band"></main>
 </div>
 
+<div id="alarm" class="alarm" hidden role="alertdialog" aria-modal="true" aria-labelledby="alarmTitle"></div>
 <dialog id="dlg"><div id="dlgBody"></div></dialog>
 
 <script src="seed.js"></script>
