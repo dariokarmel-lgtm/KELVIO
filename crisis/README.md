@@ -208,7 +208,11 @@ tests/                        pruebas del login seguro y de los permisos de la b
 
 ## Probar en modo demo
 
-Abrí `index.html` en dos pestañas y en cada una elegí una persona distinta, por ejemplo:
+El ingreso a la app es siempre con login. En la demo (sin servidor) el login es simulado, con el mismo recorrido que el real:
+email (cualquiera sirve) → código del email `12345678` → código de activación `K7MN-4PQ2` → huella simulada.
+La segunda vez en el mismo equipo pide la huella, y si se entra solo con el email muestra que no alcanza.
+
+Abrí `index.html` en dos pestañas, ingresá en cada una y elegí una persona distinta, por ejemplo:
 - Sara Kohan (Control Room) en la Sala,
 - Iván Kaplan en el Campo.
 

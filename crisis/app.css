@@ -372,3 +372,5 @@ details.adm summary{font-weight:600;cursor:pointer}
 #acc-log .ackrow{align-items:flex-start;gap:10px}
 #acc-log .acc.bad strong{color:var(--red)}
 .gate .mute{color:#b4c0e4}
+.gate-demo{margin:18px 0 0;padding:10px 12px;border:1px dashed #7d8fc6;border-radius:8px;font-size:14px;line-height:1.45;color:#d3dbf3}
+.gate-demo .lnk{color:#fff}

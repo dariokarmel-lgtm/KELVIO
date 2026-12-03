@@ -194,9 +194,79 @@ window.PECAuth = (() => {
     location.hash = '#entrar'; location.reload();
   }
 
+
+  /* ---------- demo (sin servidor): el mismo recorrido de ingreso, simulado ---------- */
+  const DEMO = { otp: '12345678', act: 'K7MN4PQ2' }, DIN = 'pec.demo.in', DPK = 'pec.demo.pk';
+  const ss = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }, del(k) { try { sessionStorage.removeItem(k); } catch (e) {} } };
+  const demoNote = t => `<p class="gate-demo"><strong>Demo.</strong> ${t}</p>`;
+  let demoTries = 5;
+  const fakeBio = btn => new Promise(r => { busy(btn, true, 'Esperando la huella…'); setTimeout(r, 900); });
+  function demoLogin() {
+    const pk = ls.get(DPK);
+    show(`<h1>Ingresar</h1>
+      ${pk ? `<button class="btn red big primary" data-g="d-pk">Entrar con huella o rostro</button>
+        <p class="gate-or">¿Primera vez o teléfono nuevo? Entrá con tu email</p>` : '<p>Te mandamos un código a tu email.</p>'}
+      <form class="form" data-g="d-email"><label for="g-email">Email registrado en el PEC</label>
+        <input id="g-email" type="email" autocomplete="email" required value="${esc(ls.get('pec.email') || '')}">
+        <button class="btn ${pk ? 'line' : 'red'} big" type="submit">Mandarme el código</button></form>
+      <p class="gate-msg" aria-live="polite"></p>
+      ${demoNote('No se envía ningún email ni se lee tu huella: es el mismo recorrido del PEC real, simulado. Cualquier email sirve.')}
+      <p class="small gate-foot"><a href="#inicio">Volver al sitio</a></p>`);
+  }
+  function demoCode() {
+    show(`<h1>Revisá tu email</h1><p>Mandamos un código a <strong>${esc(email)}</strong>. Vence en 10 minutos.</p>
+      <form class="form" data-g="d-code"><label for="g-code">Código del email</label>
+        <input id="g-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required class="code">
+        <button class="btn red big" type="submit">Continuar</button></form>
+      <p class="gate-msg" aria-live="polite"></p>
+      ${demoNote('El código es <span class="nowrap">12345678</span>.')}
+      <p class="small gate-foot"><button class="lnk" data-g="d-back">Usar otro email</button></p>`);
+  }
+  function demoActivate() {
+    show(`<h1>Activá tu acceso</h1>
+      <p>Vas a registrar la huella o el rostro de este teléfono. Desde ahí entrás al PEC con la huella, sin contraseña, y nadie más puede abrirlo aunque tenga tu email.</p>
+      <form class="form" data-g="d-act"><label for="g-act">Código de activación <span class="mute">(te lo da un administrador)</span></label>
+        <input id="g-act" class="code act" required autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="11" placeholder="XXXX-XXXX">
+        <button class="btn red big" type="submit">Registrar huella / rostro</button></form>
+      <p class="gate-msg" aria-live="polite"></p>
+      ${demoNote('El código de activación es <span class="nowrap">K7MN-4PQ2</span>. En el PEC real lo entrega un administrador en persona o por llamada; sirve una vez y se bloquea con 5 intentos fallidos.')}
+      <p class="small gate-foot"><button class="lnk" data-g="d-back">Salir</button></p>`);
+  }
+  function demoNeedPasskey() {
+    show(`<h1>Tu cuenta ya tiene huella</h1>
+      <p>Con el código por email solo no alcanza: entrá con la huella o el rostro del teléfono que registraste.</p>
+      <button class="btn red big primary" data-g="d-pk">Entrar con huella o rostro</button>
+      <p class="small mute">${LOST}</p>
+      ${demoNote('Así se ve cuando alguien entra con el email de otra persona: sin su huella no ve nada. <button class="lnk" data-g="d-forget">Borrar la huella simulada</button> para empezar de cero.')}
+      <p class="small gate-foot"><button class="lnk" data-g="d-back">Salir</button></p>`);
+  }
+  function demoDone() { ss.set(DIN, '1'); hide(); const r = resolveReady; resolveReady = null; if (r) r(null); }
+  function demoClick(g, b) {
+    if (g === 'd-pk') fakeBio(b).then(demoDone);
+    else if (g === 'd-back') demoLogin();
+    else if (g === 'd-forget') { ls.del(DPK); demoTries = 5; demoLogin(); }
+  }
+  function demoSubmit(f) {
+    const g = f.dataset.g, btn = f.querySelector('button');
+    if (g === 'd-email') { email = f.querySelector('#g-email').value.trim().toLowerCase(); ls.set('pec.email', email); demoCode(); }
+    else if (g === 'd-code') {
+      if (f.querySelector('#g-code').value.trim() !== DEMO.otp) { msg('Código incorrecto o vencido.', true); return; }
+      ls.get(DPK) ? demoNeedPasskey() : demoActivate();
+    } else if (g === 'd-act') {
+      if (demoTries <= 0) { msg('El código se bloqueó por demasiados intentos. En el PEC real pedís uno nuevo a un administrador (en la demo: recargá la página).', true); return; }
+      const i = f.querySelector('#g-act');
+      if (i.value.toUpperCase().replace(/[^A-Z0-9]/g, '') !== DEMO.act) {
+        demoTries--; i.setAttribute('aria-invalid', 'true'); i.select();
+        msg(demoTries > 0 ? `Código de activación incorrecto. Te quedan ${demoTries} intento${demoTries === 1 ? '' : 's'}.` : 'Código incorrecto. Se bloqueó: pedí uno nuevo a un administrador.', true); return;
+      }
+      fakeBio(btn).then(() => { ls.set(DPK, '1'); demoDone(); });
+    }
+  }
+
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-g]'); if (!b || !gate || !gate.contains(b)) return;
     const g = b.dataset.g;
+    if (g.startsWith('d-')) { demoClick(g, b); return; }
     if (g === 'pk-login' || g === 'pk-unlock') passkeyLogin(b);
     else if (g === 'pk-register') passkeyRegister(b);
     else if (g === 'skip') finish();
@@ -213,6 +283,7 @@ window.PECAuth = (() => {
   }
   document.addEventListener('submit', async e => {
     const f = e.target; if (!gate || !gate.contains(f)) return; e.preventDefault(); e.stopImmediatePropagation();
+    if ((f.dataset.g || '').startsWith('d-')) { demoSubmit(f); return; }
     if (f.dataset.g === 'otp-send') {
       email = f.querySelector('#g-email').value.trim().toLowerCase(); ls.set('pec.email', email);
       if (await sendCode(f.querySelector('button'))) screenCode();
@@ -284,6 +355,9 @@ window.PECAuth = (() => {
         await after();
       });
     },
+    /* Demo sin servidor: pide el ingreso simulado una vez por pestaña. */
+    demoReady() { return ss.get(DIN) ? Promise.resolve(null) : new Promise(res => { resolveReady = res; demoLogin(); }); },
+    demoLogout() { ss.del(DIN); location.hash = '#entrar'; location.reload(); },
     alarm(n) { if (locked) screenLock(n); },
     /* El sitio público no pide login: al ir al sitio se oculta la pantalla de acceso y al volver a la app reaparece. */
     toSite() { if (gate) gate.hidden = true; document.documentElement.classList.remove('gated'); },

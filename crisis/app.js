@@ -142,8 +142,8 @@ function route() {
   let h = location.hash.slice(1) || 'inicio';
   const isApp = APPV.includes(h) || h.startsWith('area-');
   $('#site').hidden = isApp; $('#app').hidden = !isApp;
-  if (!isApp) { $('#alarm').hidden = true; if (CLOUD) A.toSite(); renderSite(); const t = h !== 'inicio' && document.getElementById(h); t ? t.scrollIntoView() : window.scrollTo(0, 0); return; }
-  if (!booted) { if (CLOUD) A.toApp(); $('#statusbar').innerHTML = '<span class="brand"><img class="logo" src="img/pec-logo.jpg" alt=""></span><div class="title">Conectando…</div>'; $('#view').innerHTML = '<p class="empty">Cargando el PEC…</p>'; boot(); return; }
+  if (!isApp) { $('#alarm').hidden = true; A.toSite(); renderSite(); const t = h !== 'inicio' && document.getElementById(h); t ? t.scrollIntoView() : window.scrollTo(0, 0); return; }
+  if (!booted) { A.toApp(); $('#statusbar').innerHTML = '<span class="brand"><img class="logo" src="img/pec-logo.jpg" alt=""></span><div class="title">Conectando…</div>'; $('#view').innerHTML = '<p class="empty">Cargando el PEC…</p>'; boot(); return; }
   if (h === 'entrar') { if (me()) { location.replace('#' + (me().team === 'campo' ? 'puesto' : 'tablero')); return; } h = 'puesto'; }
   render(); window.scrollTo(0, 0);
   if (!me() && !CLOUD) identity();
@@ -545,7 +545,7 @@ function vGestion() {
       <p class="small mute">En modo demo los datos viven en este navegador y se sincronizan entre pestañas del mismo equipo, sin login. Para usar el PEC de verdad entre teléfonos, con login por huella y alertas por SMS, seguí el README (Supabase + Netlify).</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn line small" data-act="export">Exportar JSON</button>
       <label class="btn line small" for="g-import">Importar JSON</label><input id="g-import" type="file" accept="application/json" hidden>
-      <button class="btn line small" data-act="ask-reset">Cargar simulacro de ejemplo</button></div>
+      <button class="btn line small" data-act="ask-reset">Cargar simulacro de ejemplo</button><button class="btn line small" data-act="logout">Cerrar sesión</button></div>
       ${confirmBox('reset', 'Se reemplazan todos los datos por el simulacro de ejemplo.', 'Sí, reemplazar')}`}
     </section>
   </div>
@@ -575,7 +575,8 @@ function identity() {
       <label for="w-area">Área</label><select id="w-area">${S.areas.map(a => `<option value="${a.id}">${esc(a.full)}</option>`).join('')}</select></div>
     <fieldset class="seg"><legend>Hoy estoy en</legend>${Object.entries(TEAMS).map(([k, v]) => `<label><input type="radio" name="w-team" value="${k}" ${(m ? m.team : 'sala') === k ? 'checked' : ''}> ${v}</label>`).join('')}</fieldset>
     <p class="small" id="w-err" style="color:var(--red);margin:0" hidden>Elegí tu nombre o completá tus datos.</p>
-    <button class="btn" type="submit">Entrar</button></form>`;
+    <button class="btn" type="submit">Entrar</button>
+    ${m ? '<p class="small" style="margin:6px 0 0"><button class="lnk" type="button" data-act="logout">Cerrar sesión</button></p>' : ''}</form>`;
   if (!d.open) d.showModal();
 }
 function sitrepText() {
@@ -663,7 +664,7 @@ document.addEventListener('click', e => {
   else if (act === 'renotify') { const al = S.alerts.find(a => a.id === b.dataset.id); if (!al) return; al.renotify = Date.now(); log(`Se volvió a alertar a quienes no respondieron: ${al.title}`); save(); dispatch(al, true); render(); }
   else if (act === 'push-on') { b.disabled = true; A.enablePush().then(() => { ui.push = 'on'; toast('Listo: las alertas te llegan aunque la app esté cerrada.'); render(); }, e => { b.disabled = false; toast(e.message, true); }); }
   else if (act === 'lock') { if ($('#dlg').open) $('#dlg').close(); A.lock(); }
-  else if (act === 'logout') { A.logout(); }
+  else if (act === 'logout') { if (CLOUD) A.logout(); else { dev.me = ''; saveDev(); A.demoLogout(); } }
   else if (act === 'add-device') { A.addDevice().then(() => { toast('Dispositivo registrado.'); fillAccount(); }, e => toast(e.name === 'InvalidStateError' ? 'Este dispositivo ya estaba registrado.' : e.name === 'NotAllowedError' ? 'Se canceló.' : e.message, true)); }
   else if (act === 'rm-device') { A.removeDevice(b.dataset.id).then(fillAccount, e => toast(e.message, true)); }
   else if (act === 'deactivate') {
@@ -920,7 +921,7 @@ async function boot() {
     if (CLOUD) {
       const m = await A.ready(unlocked);
       dev.me = m.id;
-    }
+    } else await A.demoReady();   // demo: ingreso simulado (email, código, activación, huella)
     S = await D.init(onRemote, onStatus, msg => toast(msg, true));
     if (CLOUD) { if (!member(dev.me)) { toast('Tu cuenta no aparece en el padrón. Pedile a un administrador que revise tu alta.', true); } A.refreshPush(); }
     else save();
