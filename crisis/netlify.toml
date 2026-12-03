@@ -1,0 +1,32 @@
+# PEC · Netlify. Si el código vive dentro de otro repositorio, en Netlify poné esta carpeta
+# como "Base directory".
+[build]
+  publish = "."
+  command = "node tools/make-config.js"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# Reenvío automático (SMS + llamada) a quien no respondió una alerta.
+[functions."alert-escalation"]
+  schedule = "* * * * *"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "same-origin"
+    X-Frame-Options = "DENY"
+    Permissions-Policy = "geolocation=(self), camera=(), microphone=()"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+    Service-Worker-Allowed = "/"
+
+[[headers]]
+  for = "/config.js"
+  [headers.values]
+    Cache-Control = "no-cache"

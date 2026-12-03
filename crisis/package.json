@@ -1,0 +1,11 @@
+{
+  "name": "pec",
+  "private": true,
+  "description": "PEC · Plan de Emergencia Comunitario. Sin build para el frontend; estas dependencias son las de las Netlify Functions.",
+  "dependencies": {
+    "@simplewebauthn/server": "13.2.2",
+    "@supabase/supabase-js": "2.120.0",
+    "twilio": "5.3.0",
+    "web-push": "3.6.7"
+  }
+}

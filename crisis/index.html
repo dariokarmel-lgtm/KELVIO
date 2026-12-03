@@ -8,6 +8,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#d8201a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PEC">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 </head>
 <body>
 
@@ -41,7 +47,7 @@
     <div class="steps">
       <div class="step"><span class="num">1</span><h3>Recibimos</h3><p>Llamadas de afuera, medios, redes, autoridades y los responsables de cada área. Todo entra a un solo lugar: el Control Room.</p></div>
       <div class="step"><span class="num">2</span><h3>Verificamos y priorizamos</h3><p>Cada dato se confirma con dos fuentes antes de difundirse, y recibe una prioridad de P1 (vidas en riesgo) a P4 (informativo).</p></div>
-      <div class="step"><span class="num">3</span><h3>Distribuimos para decidir</h3><p>Cada área recibe lo que le toca. Presidencia decide con el cuadro completo, y cada decisión queda registrada.</p></div>
+      <div class="step"><span class="num">3</span><h3>Distribuimos para decidir</h3><p>Cada área recibe lo que le toca. La Mesa Directiva, presidida por el Director del PEC, decide con el cuadro completo, y cada decisión queda registrada.</p></div>
     </div>
     <div class="steps" style="margin-top:28px">
       <div class="step"><span class="num">!</span><h3>Alertamos</h3><p>Cuando se activa el PEC, cada miembro recibe la alerta en su teléfono y confirma si está en camino o no disponible. La sala sabe en minutos con quién cuenta.</p></div>
@@ -75,6 +81,7 @@
         <textarea id="pf-what" rows="4" required></textarea>
         <label for="pf-where">¿Dónde?</label>
         <input id="pf-where">
+        <input id="pf-web" name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
         <fieldset class="seg" id="pf-urg">
           <legend>¿Qué tan urgente es?</legend>
           <label><input type="radio" name="urg" value="1"> Hay personas en peligro</label>
@@ -113,8 +120,14 @@
 
 <div id="alarm" class="alarm" hidden role="alertdialog" aria-modal="true" aria-labelledby="alarmTitle"></div>
 <dialog id="dlg"><div id="dlgBody"></div></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
+<script src="config.js"></script>
+<script src="vendor/supabase.min.js"></script>
+<script src="vendor/simplewebauthn-browser.min.js"></script>
 <script src="seed.js"></script>
+<script src="data.js"></script>
+<script src="auth.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
